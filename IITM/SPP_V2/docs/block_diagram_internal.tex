@@ -1,0 +1,32 @@
+\documentclass[tikz, border=10pt]{standalone}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily,
+    >=Stealth,
+    module/.style={draw, thick, minimum width=3.5cm, minimum height=3cm, fill=blue!5, rounded corners=2pt, align=center},
+    core/.style={draw, thick, minimum width=4.5cm, minimum height=4cm, fill=orange!10, rounded corners=2pt, align=center},
+    bus/.style={draw, -{Latex[length=3mm, width=3mm]}, line width=1.5pt},
+    signal/.style={draw, -Latex, thick}
+]
+
+    % Modules
+    \node[module] (fsm) {\textbf{Streaming FSM}\\(\texttt{hw\_coproc\_fsm})};
+    \node[core, right=2.5cm of fsm] (mac) {\textbf{4x4 Systolic Core}\\(\texttt{hw\_coproc\_systolic\_core})\\\vspace{0.2cm}\\(FIR Filter Engine)};
+    \node[module, below=1.5cm of fsm] (ctrl) {\textbf{AXI4-Lite Ctrl}\\(\texttt{hw\_coproc\_ctrl})};
+
+    % External Interfaces
+    \draw[bus] ($(fsm.west)+(-2.5,0)$) -- node[above] {AXI4-Stream In} (fsm.west);
+    \draw[bus] ($(fsm.north)+(0,1)$) -| node[above, near start] {AXI4-Stream Out} ($(mac.north)+(1,0)$);
+    \draw[bus, <->] ($(ctrl.west)+(-2.5,0)$) -- node[above] {AXI4-Lite} (ctrl.west);
+    \draw[signal] (ctrl.east) -- node[above] {IRQ} ($(ctrl.east)+(7,0)$);
+
+    % Internal Routing
+    \draw[bus] ($(fsm.east)+(0,0.5)$) -- node[above] {\texttt{data} \& \texttt{coeffs}} ($(mac.west)+(0,0.5)$);
+    \draw[bus] ($(mac.west)+(0,-0.5)$) -- node[below] {\texttt{accum\_out}} ($(fsm.east)+(0,-0.5)$);
+    
+    \draw[signal, dashed] (ctrl.north) -- node[left] {Control Regs} (fsm.south);
+
+\end{tikzpicture}
+\end{document}

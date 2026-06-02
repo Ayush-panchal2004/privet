@@ -1,0 +1,34 @@
+# =============================================================================
+# Yosys Synthesis Script — Hardware Coprocessor
+# Project:  Simulation Processing Unit V2 (SPU-V2)
+# Target:   Generic synthesis (technology-independent)
+# Goal:     Extract area metrics (gate/cell count) for commercial IP report
+#
+# Usage:    yosys synth.ys
+# =============================================================================
+
+# --- Step 1: Read all RTL source files (SystemVerilog mode) ---
+read_verilog -sv hw_coproc_systolic_core.sv
+read_verilog -sv hw_coproc_fsm.sv
+read_verilog -sv hw_coproc_ctrl.sv
+read_verilog -sv hw_coproc_top.sv
+
+# --- Step 2: Elaborate and set top-level module ---
+hierarchy -check -top hw_coproc_top
+
+# --- Step 3: Run generic synthesis flow ---
+# synth performs: proc, opt, memory, techmap, opt
+synth -top hw_coproc_top
+
+# --- Step 4: Flatten hierarchy for accurate cell counting ---
+flatten
+
+# --- Step 5: Final optimisation pass ---
+opt -purge
+
+# --- Step 6: Print comprehensive cell utilisation report ---
+# This is the key output — gate count, flip-flop count, total area estimate
+stat -width
+
+# --- Step 7: Write synthesized netlist (optional, for inspection) ---
+write_verilog -noattr synth_output.v

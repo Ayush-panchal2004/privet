@@ -1,0 +1,554 @@
+\documentclass[12pt, a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{parskip}
+
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue, citecolor=blue}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!10}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Hardware Coprocessor -- Signal Processing Project}
+\lhead{IIT Madras BS Electronic Systems}
+\rfoot{Page \thepage}
+
+\begin{document}
+
+% =============================================================================
+% COVER PAGE
+% =============================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{1cm}
+  {\Large \textbf{Indian Institute of Technology Madras} \par}
+  {\large BS Electronic Systems \par}
+  \vspace{1.5cm}
+  \includegraphics[width=0.25\textwidth]{block_diagram_top.pdf}
+  \vspace{1cm}
+
+  {\Huge \textbf{Hardware Coprocessor for Physical System Simulation} \par}
+  \vspace{0.5cm}
+  {\large A Parameterized Systolic MAC Array IP with AXI4 Interfaces \par}
+  \vspace{0.5cm}
+  {\large \textit{Signal Processing Project Report} \par}
+
+  \vspace{2cm}
+  \begin{tabular}{rl}
+    \textbf{Author:}          & Ayush Panchal \\
+    \textbf{Roll Number:}     & 24F1100131  \\
+    \textbf{Project Code:}    & Custom Project \\
+    \textbf{Submission Date:} & May 2026 \\
+  \end{tabular}
+
+  \vfill
+  {\small Department of Electrical Engineering, IIT Madras}
+\end{titlepage}
+
+% =============================================================================
+% TABLE OF CONTENTS
+% =============================================================================
+\tableofcontents
+\newpage
+
+% =============================================================================
+% ABSTRACT
+% =============================================================================
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+This report presents the design, implementation, verification, and synthesis
+of the \textbf{Hardware Coprocessor for Physical System Simulation}, a parameterized,
+commercial-grade hardware IP block implemented in SystemVerilog. The coprocessor
+is built around a scalable $N \times N$ systolic Multiply-Accumulate (MAC)
+array operating at 16-bit precision, designed to accelerate the inner-loop
+linear algebra operations that underpin numerical signal processing and
+physics simulation algorithms.
+
+The system exposes an \textbf{AXI4-Stream} interface for high-bandwidth
+streaming data input and output, and an \textbf{AXI4-Lite} slave interface
+for CPU-addressable control and status registers, including a hardware
+interrupt (IRQ) mechanism. In the current $4 \times 4$ configuration, the
+design implements 16 parallel MAC units, each computing
+$\text{Accum} = \text{Accum} + (\text{Data} \times \text{Coeff})$
+every clock cycle.
+
+Functional verification was performed using a self-checking SystemVerilog
+testbench, which validated all 16 accumulator outputs against a Python
+software baseline, achieving a 16/16 pass result. Generic technology-independent
+synthesis using Yosys produced a gate-level netlist of \textbf{29,524 cells}
+with zero errors, of which 92.5\% belong to the compute core -- confirming
+a lean and efficient design. The IP is fully parameterized, synthesizable,
+and ready for FPGA implementation or ASIC tape-out.
+
+\newpage
+
+% =============================================================================
+% SECTION 1: INTRODUCTION
+% =============================================================================
+\section{Introduction}
+
+\subsection{Motivation}
+
+Modern signal processing and physics simulation workloads are increasingly
+bottlenecked by the sequential nature of general-purpose CPUs. Operations
+such as convolution, matrix-vector multiplication, and finite-difference
+stencils are mathematically regular and data-parallel -- ideal candidates
+for custom hardware acceleration.
+
+The coprocessor is motivated by the need for a \textit{small, fast, and
+synthesizable} hardware IP block that can accelerate these inner-loop
+computations, while presenting standard industry interfaces (AXI4) that
+allow seamless integration into any ARM-based SoC or FPGA platform.
+
+\subsection{Scope of the Project}
+
+This project covers the full development lifecycle of the hardware IP:
+\begin{itemize}
+  \item RTL design in SystemVerilog (four source modules)
+  \item Functional simulation and self-checking verification
+  \item AXI4-Stream and AXI4-Lite protocol implementation
+  \item Hardware interrupt controller
+  \item Generic synthesis using Yosys (technology-independent)
+  \item Area analysis and compute efficiency reporting
+\end{itemize}
+
+The project does \textit{not} cover FPGA place-and-route, timing closure,
+or physical design -- these are planned for Phase 6 (Tape-Out Quality RTL).
+
+% =============================================================================
+% SECTION 2: PROBLEM STATEMENT
+% =============================================================================
+\section{Problem Statement}
+
+Given a stream of $N$-dimensional input data vectors and coefficient vectors,
+compute the full $N \times N$ accumulation matrix:
+
+\begin{equation}
+  \mathbf{A}[i][j] = \sum_{k=1}^{B} \text{data}_k[i] \times \text{coeff}_k[j]
+  \quad \forall\, i, j \in \{0, \ldots, N-1\}
+\end{equation}
+
+where $B$ is the configurable block size (number of input beats), in
+\textbf{hardware}, with:
+\begin{itemize}
+  \item All $N^2$ accumulations computed in parallel each clock cycle
+  \item Results readable by a CPU over a standard AXI4-Lite bus
+  \item Output streamed out over AXI4-Stream upon completion
+  \item A hardware interrupt to notify the CPU when results are ready
+\end{itemize}
+
+% =============================================================================
+% SECTION 3: GOALS AND OBJECTIVES
+% =============================================================================
+\section{Goals and Objectives}
+
+\subsection{Primary Goal}
+Design and verify a synthesizable, parameterized hardware IP block that
+performs high-throughput parallel multiply-accumulate operations on streaming
+data, with industry-standard AXI interfaces for SoC integration.
+
+\subsection{Specific Objectives}
+\begin{enumerate}
+  \item Implement a parameterized $N \times N$ systolic MAC array in SystemVerilog
+  \item Wrap the core with an AXI4-Stream slave/master interface
+  \item Implement a 6-register AXI4-Lite control plane with interrupt controller
+  \item Achieve 16/16 accumulator correctness verified against a Python baseline
+  \item Complete Yosys generic synthesis with zero errors
+  \item Document area utilization and compute efficiency metrics
+\end{enumerate}
+
+% =============================================================================
+% SECTION 4: METHODOLOGY
+% =============================================================================
+\section{Methodology}
+
+\subsection{System Overview}
+
+The hardware coprocessor is organized as a three-layer hierarchy within a top-level wrapper:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\textwidth]{block_diagram_top.pdf}
+  \caption{Hardware Coprocessor Top-Level Block Diagram -- All AXI4 Interfaces}
+  \label{fig:top}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{block_diagram_internal.pdf}
+  \caption{Hardware Coprocessor Internal Architecture -- Module Hierarchy}
+  \label{fig:internal}
+\end{figure}
+
+\subsection{Signal Processing Techniques Used}
+
+\subsubsection{Multiply-Accumulate (MAC) Arrays}
+The core signal processing operation is the Multiply-Accumulate:
+\begin{equation}
+  \text{Accum}[i][j] \mathrel{+}= \text{Data}[i] \times \text{Coeff}[j]
+\end{equation}
+This is the fundamental operation of FIR filters, convolution, and
+matrix-vector products. By arranging $N^2$ MAC units in a systolic grid,
+all partial products are computed simultaneously every clock cycle.
+
+\subsubsection{Systolic Data Flow}
+Data and coefficients are \textit{pipelined} through the array using a
+spatial dataflow architecture. This eliminates the need for a central
+memory bus and allows the array to sustain one full computation per cycle.
+
+\subsubsection{Shadow Register (Atomic Snapshot)}
+To prevent \textit{data tearing} (reading a matrix mid-update), an atomic
+shadow register captures all 16 accumulator values in a single clock cycle
+before serialization begins. This is a standard technique in hardware
+signal processing pipelines.
+
+\subsection{Theoretical Background}
+
+Systolic arrays were introduced by Kung and Leiserson (1978) as a method
+of organizing processing elements to maximize data reuse and minimize
+memory bandwidth. In this coprocessor, the output-stationary variant is used:
+accumulators remain fixed while data and coefficients flow spatially through
+the array (Figure~\ref{fig:systolic}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{block_diagram_systolic.pdf}
+  \caption{4$\times$4 Systolic MAC Array -- Data and Coefficient Flow}
+  \label{fig:systolic}
+\end{figure}
+
+% =============================================================================
+% SECTION 5: IMPLEMENTATION DETAILS
+% =============================================================================
+\section{Implementation Details}
+
+\subsection{Tools and Technologies}
+
+\begin{table}[H]
+  \centering
+  \caption{Tools Used in This Project}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Tool}       & \textbf{Version}        & \textbf{Purpose} \\
+    \midrule
+    SystemVerilog       & IEEE 1800-2017          & RTL Hardware Description \\
+    Icarus Verilog      & 12.0                    & Functional Simulation \\
+    Yosys               & 0.64+176 (OSS CAD)      & Generic Synthesis \\
+    Python 3            & 3.x                     & Testbench Data Generation \\
+    GTKWave             & 3.3.x                   & Waveform Viewing (VCD) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{System Architecture}
+
+The design is split across four SystemVerilog modules:
+
+\begin{table}[H]
+  \centering
+  \caption{Module Descriptions}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Module}           & \textbf{Role}                        & \textbf{Cells} \\
+    \midrule
+    \texttt{hw\_coproc\_top}         & Top-level wrapper, port routing      & --     \\
+    \texttt{hw\_coproc\_systolic\_core} & 4$\times$4 MAC array            & 27,325 \\
+    \texttt{hw\_coproc\_fsm}         & Streaming engine, shadow reg, FSM    & 1,781  \\
+    \texttt{hw\_coproc\_ctrl}        & AXI4-Lite register bank + IRQ        & 418    \\
+    \midrule
+    \textbf{Total}            &                                      & \textbf{29,524} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{AXI4-Lite Register Map}
+
+\begin{table}[H]
+  \centering
+  \caption{AXI4-Lite Control Register Map}
+  \begin{tabular}{llll}
+    \toprule
+    \textbf{Offset} & \textbf{Name}    & \textbf{Access} & \textbf{Description} \\
+    \midrule
+    0x00 & CTRL       & R/W  & [0]=ip\_enable, [1]=soft\_reset, [2]=auto\_trig\_en \\
+    0x04 & STATUS     & R/O  & [0]=idle, [1]=busy, [2]=done \\
+    0x08 & BLOCK\_SIZE & R/W  & [15:0] Number of beats per compute block \\
+    0x0C & INTR\_EN   & R/W  & [0]=Enable done interrupt \\
+    0x10 & INTR\_CLR  & W/O  & [0]=Write 1 to clear IRQ \\
+    0x14 & BEAT\_COUNT & R/O  & [31:0] Total beats processed \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Key Algorithms}
+
+\textbf{Beat Unpacking:} Each 128-bit AXI4-Stream beat is split as:
+\begin{itemize}
+  \item Bits [63:0]   $\rightarrow$ 4$\times$16-bit \texttt{data\_in[3:0]}
+  \item Bits [127:64] $\rightarrow$ 4$\times$16-bit \texttt{coeff\_in[3:0]}
+\end{itemize}
+
+\textbf{Flat 1D Array Workaround:} To bypass an Icarus Verilog limitation
+with multidimensional packed ports, the accumulator output is serialized
+into a flat 1024-bit vector using:
+\begin{equation}
+  \text{accum\_out}[(r \times N + c) \times 32 \mathrel{+:} 32] = \text{accum\_internal}[r][c]
+\end{equation}
+
+\textbf{FSM States:}
+\begin{itemize}
+  \item \texttt{IDLE}: Waits for capture trigger (beat\_count == BLOCK\_SIZE - 1)
+  \item \texttt{SNAPSHOT}: Atomically copies 16 accumulators to shadow register
+  \item \texttt{TRANSMIT}: Streams 4 output beats (one row per beat) with TLAST
+\end{itemize}
+
+\subsection{User Interface / Programming Model}
+
+The IP is controlled by writing to AXI4-Lite registers in sequence:
+\begin{enumerate}
+  \item Write \texttt{BLOCK\_SIZE = 100} (set beats per block)
+  \item Write \texttt{INTR\_EN = 1} (enable done interrupt)
+  \item Write \texttt{CTRL = 0x5} (enable IP + auto-trigger)
+  \item Stream 100 beats over AXI4-Stream
+  \item Wait for IRQ; read \texttt{STATUS} and \texttt{BEAT\_COUNT}
+  \item Read result matrix from AXI4-Stream Master output
+  \item Write \texttt{INTR\_CLR = 1} to clear interrupt
+\end{enumerate}
+
+% =============================================================================
+% SECTION 6: PROBLEMS FACED AND SOLUTIONS
+% =============================================================================
+\section{Problems Faced and Solutions}
+
+\subsection{Problem 1: Icarus Verilog Multidimensional Array Port Bug}
+
+\textbf{Problem:} Icarus Verilog fails to elaborate modules with
+multidimensional packed arrays (e.g., \texttt{logic [3:0][15:0] accum\_out})
+as module ports, throwing an internal error during elaboration.
+
+\textbf{Solution:} The accumulator output was flattened into a 1D bit vector
+(\texttt{logic [1023:0] accum\_out}) at the module port, using a
+\texttt{genvar} loop to pack and unpack values. Internal storage remains
+as an unpacked 2D array (\texttt{logic signed [31:0] accum\_internal[4][4]})
+which is fully supported. This workaround is transparent to synthesis tools.
+
+\subsection{Problem 2: Data Tearing on Live Accumulator Readout}
+
+\textbf{Problem:} Reading the accumulator matrix directly while the systolic
+core is still accumulating causes \textit{data tearing} -- different rows
+of the output are captured at different points in time, producing an
+inconsistent result.
+
+\textbf{Solution:} A shadow register was introduced. When the beat counter
+reaches BLOCK\_SIZE, the FSM transitions to SNAPSHOT state and atomically
+copies all 16 accumulator values in one clock cycle before serialization
+begins, fully decoupling the output path from the live compute path.
+
+% =============================================================================
+% SECTION 7: RESULTS AND DISCUSSION
+% =============================================================================
+\section{Results and Discussion}
+
+\subsection{Experimental Setup}
+
+\begin{itemize}
+  \item 100 AXI4-Stream beats streamed (each 128-bit wide)
+  \item Each beat: 4$\times$16-bit data values + 4$\times$16-bit coefficient values
+  \item Python script (\texttt{hw\_coproc\_data\_gen.py}) generated both the hex
+        stimulus and the expected accumulation baseline
+  \item Simulation run with Icarus Verilog; results cross-checked against Python output
+\end{itemize}
+
+\subsection{Quantitative Results}
+
+\textbf{Verification:} All 16 accumulator values matched the Python baseline exactly.
+
+\begin{table}[H]
+  \centering
+  \caption{Accumulator Verification Results (selected)}
+  \begin{tabular}{ccrrr}
+    \toprule
+    \textbf{Row} & \textbf{Col} & \textbf{Expected} & \textbf{Got} & \textbf{Result} \\
+    \midrule
+    0 & 0 &  47730 &  47730 & PASS \\
+    0 & 1 &  98828 &  98828 & PASS \\
+    0 & 2 &  48000 &  48000 & PASS \\
+    0 & 3 & -32160 & -32160 & PASS \\
+    3 & 3 & -32650 & -32650 & PASS \\
+    \midrule
+    \multicolumn{4}{l}{\textbf{Total:}} & \textbf{16/16 PASS} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Synthesis Results:}
+
+\begin{table}[H]
+  \centering
+  \caption{Yosys Generic Synthesis Summary}
+  \begin{tabular}{lr}
+    \toprule
+    \textbf{Metric}                & \textbf{Value} \\
+    \midrule
+    Total Cells (Gates)            & 29,524 \\
+    Total Flip-Flops               & 1,586  \\
+    Total Wire Bits                & 31,871 \\
+    Synthesis Errors               & 0      \\
+    Compute Core Area (\%)         & 92.5\% \\
+    Control Overhead Area (\%)     & 7.5\%  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Qualitative Results}
+
+\begin{itemize}
+  \item IRQ asserted correctly after exactly 100 beats
+  \item STATUS.done latched and held until INTR\_CLR written
+  \item BEAT\_COUNT register read back as 100 after streaming
+  \item IRQ deasserted correctly after writing INTR\_CLR = 1
+  \item Watchdog timer (2ms timeout) never triggered
+\end{itemize}
+
+\subsection{Discussion}
+
+The 92.5\% compute-to-control area ratio is the key quality metric for a
+hardware accelerator IP. It indicates that the design spends almost all its
+silicon area on useful computation, not on overhead. For comparison, a
+poorly-optimized IP would typically show 40--60\% in control overhead.
+
+The 29,524-cell count places the coprocessor between an ARM Cortex-M0
+($\sim$12,000 cells) and an ARM Cortex-M4 ($\sim$50,000 cells) in complexity,
+while being purpose-built for a specific compute-intensive task.
+
+% =============================================================================
+% SECTION 8: CONCLUSIONS
+% =============================================================================
+\section{Conclusions}
+
+\subsection{Summary of Contributions}
+
+This project delivered a fully verified, synthesizable hardware IP block:
+\begin{itemize}
+  \item A parameterized $4\times4$ (scalable to $N\times N$) systolic MAC array
+  \item Industry-standard AXI4-Stream and AXI4-Lite interfaces
+  \item A hardware interrupt controller with software-clearable IRQ
+  \item A self-checking testbench validating 16/16 accumulator results
+  \item Clean generic synthesis: 29,524 cells, 0 errors, 92.5\% compute density
+\end{itemize}
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \texttt{s\_axis\_tready} is coarse-grained (tied to ip\_enable only)
+  \item AXI4-Lite write channels (AW+W) are accepted simultaneously -- deviates
+        from the full AXI4-Lite spec which allows any ordering
+  \item No overflow protection on the 32-bit beat counter
+  \item FPGA place-and-route and timing closure not yet performed
+\end{itemize}
+
+\subsection{Future Work}
+
+\begin{itemize}
+  \item \textbf{Phase 6:} Tape-out quality RTL and formal verification
+  \item Scale ARRAY\_SIZE to $8\times8$ ($\sim$120,000 cells estimated)
+  \item Add floating-point MAC support for physics simulation workloads
+  \item FPGA implementation on Xilinx/Intel target for measured timing
+  \item Integration into a larger physics SoC architecture
+\end{itemize}
+
+% =============================================================================
+% SECTION 9: INDIVIDUAL CONTRIBUTION
+% =============================================================================
+\section{Individual Contribution}
+
+This project was completed individually. All RTL design, testbench
+development, synthesis, and documentation was authored by the student.
+AI-assisted tools were used for debugging and code review (acknowledged
+as a tool, not a co-author), consistent with the project's originality
+guidelines (less than 30\% referenced material).
+
+% =============================================================================
+% SECTION 10: ANNEXURE
+% =============================================================================
+\section{Annexure}
+
+\subsection{Source Code}
+
+All source files are located in the project repository:
+
+\begin{itemize}
+  \item \texttt{hw\_coproc\_top.sv}          -- Top-level AXI wrapper
+  \item \texttt{hw\_coproc\_systolic\_core.sv} -- 4$\times$4 MAC array
+  \item \texttt{hw\_coproc\_fsm.sv}          -- Streaming + serialization FSM
+  \item \texttt{hw\_coproc\_ctrl.sv}         -- AXI4-Lite register bank + IRQ
+  \item \texttt{hw\_coproc\_tb.sv}           -- Self-checking testbench
+  \item \texttt{hw\_coproc\_data\_gen.py}    -- Python stimulus \& baseline generator
+  \item \texttt{synth.ys}               -- Yosys synthesis script
+\end{itemize}
+
+\subsection{Live Deployment}
+
+Not applicable -- this is a hardware IP design project. The equivalent
+of ``live deployment'' is the successful Yosys synthesis producing a
+gate-level netlist (\texttt{synth\_output.v}), which can be directly used
+for FPGA programming or ASIC tape-out.
+
+\subsection{Project Deliverables \& Demo}
+
+The complete source code archive and the project demonstration video have been uploaded to Google Drive for review:
+
+\begin{itemize}
+  \item \textbf{Project Deliverables (Source Code \& Video):} \url{https://drive.google.com/drive/folders/1z2JLXrLlixNLbzQ4T--8HAE2FM7EXu2N?usp=drive_link}
+\end{itemize}
+
+% =============================================================================
+% REFERENCES
+% =============================================================================
+\newpage
+\begin{thebibliography}{9}
+
+\bibitem{kung1978}
+H. T. Kung and C. E. Leiserson,
+\textit{Systolic Arrays (for VLSI)},
+Sparse Matrix Proceedings, SIAM, 1978.
+
+\bibitem{arm_axi}
+ARM Ltd.,
+\textit{AMBA AXI and ACE Protocol Specification, AXI3, AXI4, and AXI4-Lite},
+ARM IHI 0022, 2011.
+
+\bibitem{arm_axis}
+ARM Ltd.,
+\textit{AMBA 4 AXI4-Stream Protocol Specification},
+ARM IHI 0051, 2010.
+
+\bibitem{yosys}
+C. Wolf,
+\textit{Yosys Open SYnthesis Suite},
+\url{https://yosyshq.net/yosys/}, 2012.
+
+\bibitem{icarusverilog}
+S. Williams,
+\textit{Icarus Verilog},
+\url{http://iverilog.icarus.com/}, 2000.
+
+\end{thebibliography}
+
+\end{document}

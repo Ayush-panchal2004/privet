@@ -1,0 +1,206 @@
+import tkinter as tk
+import numpy as np
+
+# -----------------------------
+# Constants and Configurations
+# -----------------------------
+GATE_SIZE = 60
+GATE_SPACING = 10
+NUM_QUBITS = 2
+GATES = ["H", "X", "Y", "Z", "CNOT"]
+MAX_TIME_SLOTS = 10
+
+# -----------------------------
+# Initialize Main Window
+# -----------------------------
+root = tk.Tk()
+root.title("Quantum Circuit Simulator")
+root.state('zoomed')
+root.configure(bg="#1e1e1e")
+WINDOW_WIDTH = root.winfo_screenwidth()
+WINDOW_HEIGHT = root.winfo_screenheight()
+
+# -----------------------------
+# Define Main Layout Frames
+# -----------------------------
+left_frame = tk.Frame(root, bg="#252526", width=WINDOW_WIDTH // 2)
+left_frame.pack(side="left", fill="both")
+
+circuit_frame = tk.Frame(left_frame, bg="#1e1e1e", height=WINDOW_HEIGHT // 2)
+circuit_frame.pack(side="top", fill="both", expand=True)
+
+gate_palette_frame = tk.Frame(left_frame, bg="#333333", height=WINDOW_HEIGHT // 2)
+gate_palette_frame.pack(side="bottom", fill="both")
+
+right_frame = tk.Frame(root, bg="#0f0f0f", width=WINDOW_WIDTH // 2)
+right_frame.pack(side="right", fill="both")
+
+circuit_canvas = tk.Canvas(circuit_frame, bg="#202020")
+circuit_canvas.pack(fill="both", expand=True)
+
+bloch_label = tk.Label(
+    right_frame,
+    text="Bloch Sphere\n(Coming Soon)",
+    fg="white",
+    bg="#0f0f0f",
+    font=("Arial", 24)
+)
+bloch_label.pack(expand=True)
+
+# -----------------------------
+# Initialize Circuit Wires
+# -----------------------------
+WIRE_SPACING = 100
+WIRE_START_Y = 100
+wire_y_positions = []
+
+def draw_circuit_wires():
+    circuit_canvas.delete("wires")
+    for i in range(NUM_QUBITS):
+        y = WIRE_START_Y + i * WIRE_SPACING
+        if len(wire_y_positions) < NUM_QUBITS:
+            wire_y_positions.append(y)
+        circuit_canvas.create_line(
+            50, y, WINDOW_WIDTH // 2 - 50, y,
+            fill="white", width=2, tags="wires"
+        )
+        circuit_canvas.create_text(
+            30, y, text=f"q{i}", fill="white",
+            anchor="e", font=("Consolas", 14), tags="wires"
+        )
+
+draw_circuit_wires()
+
+# -----------------------------
+# Gate Palette & Drag-Drop Functions
+# -----------------------------
+gate_widgets = []
+active_drag = {"widget": None}
+
+def start_drag(event):
+    widget = event.widget
+    if active_drag["widget"] is not None:
+        circuit_canvas.delete("floating_gate")
+    active_drag["widget"] = tk.Label(
+        circuit_canvas,
+        text=widget["text"],
+        bg="#007acc",
+        fg="white",
+        width=4,
+        height=2,
+        font=("Consolas", 14),
+        relief="raised",
+        bd=2
+    )
+    x, y = event.x_root - root.winfo_rootx(), event.y_root - root.winfo_rooty()
+    circuit_canvas.create_window(
+        x, y, window=active_drag["widget"], anchor="center", tags="floating_gate"
+    )
+
+def do_drag(event):
+    if active_drag["widget"] is not None:
+        x, y = event.x_root - root.winfo_rootx(), event.y_root - root.winfo_rooty()
+        circuit_canvas.delete("floating_gate")
+        circuit_canvas.create_window(
+            x, y, window=active_drag["widget"], anchor="center", tags="floating_gate"
+        )
+
+def end_drag(event):
+    if active_drag["widget"] is None:
+        return
+    x = event.x_root - root.winfo_rootx()
+    y = event.y_root - root.winfo_rooty()
+    place_gate_on_circuit(active_drag["widget"]["text"], x, y)
+    circuit_canvas.delete("floating_gate")
+    active_drag["widget"] = None
+
+def create_gate_button(gate_name):
+    gate = tk.Label(
+        gate_palette_frame,
+        text=gate_name,
+        bg="#444",
+        fg="white",
+        width=4,
+        height=2,
+        font=("Consolas", 14),
+        relief="raised",
+        bd=2
+    )
+    gate.pack(side="left", padx=10, pady=10)
+    gate.bind("<Button-1>", start_drag)
+    gate.bind("<B1-Motion>", do_drag)
+    gate.bind("<ButtonRelease-1>", end_drag)
+    gate_widgets.append(gate)
+
+def place_gate_on_circuit(gate_name, x, y):
+    for wire_index, wire_y in enumerate(wire_y_positions):
+        if abs(y - wire_y) < 30:
+            time_index, snapped_x = get_nearest_time_slot(x)
+            if circuit_grid[wire_index][time_index] is not None:
+                return
+            label = tk.Label(
+                circuit_canvas,
+                text=gate_name,
+                bg="#007acc",
+                fg="white",
+                width=4,
+                height=2,
+                font=("Consolas", 14),
+                relief="raised",
+                bd=2
+            )
+            circuit_grid[wire_index][time_index] = gate_name
+            circuit_canvas.create_window(
+                snapped_x, wire_y,
+                window=label,
+                anchor="center"
+            )
+            print(f"Placed {gate_name} on q{wire_index} at t{time_index}")
+            return
+
+def get_nearest_time_slot(x):
+    slot_width = (WINDOW_WIDTH // 2 - 100) // MAX_TIME_SLOTS
+    nearest_slot = max(0, min((x - 50) // slot_width, MAX_TIME_SLOTS - 1))
+    snapped_x = 50 + nearest_slot * slot_width + slot_width // 2
+    return int(nearest_slot), int(snapped_x)
+
+for gate_name in GATES:
+    create_gate_button(gate_name)
+
+circuit_grid = [[None for _ in range(MAX_TIME_SLOTS)] for _ in range(NUM_QUBITS)]
+
+# -----------------------------
+# Control Buttons & Functions
+# -----------------------------
+control_frame = tk.Frame(root, bg="lightgray")
+control_frame.pack(fill=tk.X, side=tk.BOTTOM)
+
+def clear_circuit():
+    global circuit_grid, wire_y_positions
+    circuit_canvas.delete("all")
+    wire_y_positions = []
+    draw_circuit_wires()
+    circuit_grid = [[None for _ in range(MAX_TIME_SLOTS)] for _ in range(NUM_QUBITS)]
+    print("Circuit cleared.")
+
+def run_circuit():
+    print("Running circuit...")
+    for i, row in enumerate(circuit_grid):
+        for t, gate in enumerate(row):
+            if gate is not None:
+                print(f"Gate {gate} on q{i} at t{t}")
+
+def export_circuit():
+    print("Exporting circuit...")
+    # Placeholder for export logic
+
+run_button = tk.Button(control_frame, text="Run Circuit", command=run_circuit)
+run_button.pack(side=tk.LEFT, padx=10, pady=5)
+
+clear_button = tk.Button(control_frame, text="Clear", command=clear_circuit)
+clear_button.pack(side=tk.LEFT, padx=10, pady=5)
+
+export_button = tk.Button(control_frame, text="Export", command=export_circuit)
+export_button.pack(side=tk.LEFT, padx=10, pady=5)
+
+root.mainloop()

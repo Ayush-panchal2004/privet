@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PersonaLearn | Adaptive AI Tutor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Monaco Editor (CDN for simplicity, or local if preferred) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- LEFT PANEL: CHAT -->
+        <div class="chat-panel" id="chatPanel">
+            <div class="chat-header">
+                <div class="logo">
+                    <i class="fa-solid fa-brain"></i> PersonaLearn
+                </div>
+                <div class="status-indicator">
+                    <span class="dot"></span> Online
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <!-- Messages will appear here -->
+                <div class="message ai-message">
+                    <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="content">
+                        Hello! I am PersonaLearn. I'm initializing my systems...<br>
+                        (Please wait a moment while I check your profile.)
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <textarea id="userInput" placeholder="Type your question here..." rows="1"></textarea>
+                <button id="sendBtn"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: LAB (Hidden by default) -->
+        <div class="lab-panel" id="labPanel">
+            <div class="lab-header">
+                <div class="lab-title" id="labTitle"><i class="fa-solid fa-flask"></i> Laboratory</div>
+                <button class="close-lab-btn" id="closeLabBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="lab-content" id="labContent">
+                <!-- Dynamic Content: Visuals or Code -->
+                <div id="visualLab" class="lab-mode hidden">
+                    <img id="generatedImage" src="" alt="Generated Visual">
+                    <div class="loading-overlay" id="imageLoading">
+                        <div class="spinner"></div> Generating Visual...
+                    </div>
+                </div>
+
+                <div id="codeLab" class="lab-mode hidden">
+                    <div id="monacoEditorContainer"></div>
+                    <button id="runCodeBtn" class="action-btn"><i class="fa-solid fa-play"></i> Run Code</button>
+                    <div class="console-output" id="consoleOutput">
+                        <div class="console-header">Output Terminal</div>
+                        <pre id="consoleText"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

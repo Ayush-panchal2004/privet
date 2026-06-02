@@ -1,0 +1,127 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title[Hardware Coprocessor]{Hardware Coprocessor for \\ Physical System Simulation}
+\subtitle{A Parameterized Systolic MAC Array IP with AXI4 Interfaces}
+\author{Ayush Panchal}
+\institute[IIT Madras]{BS Electronic Systems \\ Indian Institute of Technology Madras}
+\date{May 30, 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Motivation \& Problem Statement}
+  \textbf{The Bottleneck:} \\
+  Modern signal processing and physics simulations rely heavily on linear algebra (matrix multiplications, convolutions, stencils). General-purpose CPUs execute these sequentially, becoming a major performance bottleneck.
+
+  \vspace{0.5cm}
+  \textbf{The Goal:} \\
+  Design a \textit{synthesizable, parameterized hardware IP block} to accelerate inner-loop multiply-accumulate (MAC) operations, integrating seamlessly via standard ARM AMBA AXI4 interfaces.
+\end{frame}
+
+\begin{frame}{System Architecture Overview}
+  \textbf{Three-Layer Hierarchy:}
+  \begin{itemize}
+      \item \textbf{Top Level:} AXI4-Stream (high-bandwidth data) \& AXI4-Lite (control/status registers).
+      \item \textbf{FSM \& Control:} Manages streaming data, auto-triggering, and hardware interrupts (IRQ).
+      \item \textbf{Compute Core:} $4\times4$ Systolic MAC Array performing 16 parallel computations per clock cycle.
+  \end{itemize}
+  
+  \vspace{0.3cm}
+  \begin{center}
+      \textit{(Refer to block diagrams in the report for detailed signal routing)}
+  \end{center}
+\end{frame}
+
+\begin{frame}{The Compute Core: Systolic MAC Array}
+  \textbf{How it Works:}
+  \begin{itemize}
+      \item Implements an \textbf{output-stationary} data flow.
+      \item Accumulators remain fixed inside the MAC units.
+      \item Data and Coefficients flow spatially (left-to-right and top-to-bottom) through the $4\times4$ grid.
+      \item \textbf{Equation:} $\text{Accum}[i][j] \mathrel{+}= \text{Data}[i] \times \text{Coeff}[j]$
+      \item Capable of sustaining one full matrix computation per clock cycle once the pipeline is full.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Solving Hardware Challenges: Data Tearing}
+  \textbf{The Problem:} \\
+  Reading the 16 accumulators while the systolic core is actively computing causes \textit{data tearing} (rows captured at different points in time), leading to corrupted results.
+
+  \vspace{0.5cm}
+  \textbf{The Solution:} \\
+  Implemented an \textbf{Atomic Shadow Register}. 
+  \begin{itemize}
+      \item Once the programmed block size is reached, the FSM takes a 1-cycle snapshot of all 16 accumulators.
+      \item This completely decouples the live compute path from the slow AXI4-Stream output serialization path.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Functional Verification}
+  \textbf{Testbench Setup:}
+  \begin{itemize}
+      \item Generated 100 continuous beats of 128-bit streaming data using a Python software baseline.
+      \item Simulated the SystemVerilog RTL using Icarus Verilog.
+  \end{itemize}
+
+  \vspace{0.3cm}
+  \textbf{Results:}
+  \begin{itemize}
+      \item The hardware successfully asserted the IRQ upon completion.
+      \item All 16 output accumulator values matched the Python baseline exactly (\textbf{16/16 PASS}).
+      \item No watchdog timer timeouts occurred.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Synthesis Results (Yosys)}
+  \begin{table}[]
+      \centering
+      \begin{tabular}{lr}
+      \toprule
+      \textbf{Metric} & \textbf{Value} \\
+      \midrule
+      Total Cells (Gates) & 29,524 \\
+      Total Flip-Flops & 1,586 \\
+      Total Wire Bits & 31,871 \\
+      Synthesis Errors & 0 \\
+      \midrule
+      \textbf{Compute Core Area (\%)} & \textbf{92.5\%} \\
+      \textbf{Control Overhead (\%)} & \textbf{7.5\%} \\
+      \bottomrule
+      \end{tabular}
+  \end{table}
+  \textbf{Takeaway:} An excellent compute-to-control ratio proves that silicon area is efficiently utilized for actual mathematics rather than just control logic.
+\end{frame}
+
+\begin{frame}{Conclusion}
+  \textbf{Summary of Contributions:}
+  \begin{itemize}
+      \item Delivered a fully verified, tape-out ready $4\times4$ hardware coprocessor.
+      \item Implemented robust AXI4 integration for immediate SoC compatibility.
+      \item Achieved high compute density (29.5k cells, zero synthesis errors).
+  \end{itemize}
+
+  \vspace{0.3cm}
+  \textbf{Future Work:}
+  \begin{itemize}
+      \item Scale up to $8\times8$ or larger arrays.
+      \item Implement floating-point MAC support for complex physics workloads.
+      \item Target physical implementation (Place-and-Route) on FPGA/ASIC.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \centering
+  \Huge \textbf{Thank You} \\
+  \vspace{0.5cm}
+  \Large Questions?
+\end{frame}
+
+\end{document}

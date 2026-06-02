@@ -1,0 +1,1329 @@
+% ============================================================
+%  Architecture of the Simulation Processing Unit
+%  A Textbook by Guru Prasad
+% ============================================================
+\documentclass[12pt, oneside]{book}
+
+% --- Core Packages ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+
+% --- Page Geometry ---
+\usepackage[
+    a4paper,
+    top=2.5cm,
+    bottom=2.5cm,
+    left=3cm,
+    right=2.5cm
+]{geometry}
+
+% --- Typography ---
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- Math ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+
+% --- Graphics & Diagrams ---
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{
+    arrows.meta,
+    positioning,
+    shapes.geometric,
+    fit,
+    backgrounds,
+    calc,
+    decorations.pathreplacing,
+    patterns
+}
+
+% --- Code Listings ---
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Define a clean code style for SystemVerilog
+\definecolor{codebg}{RGB}{245,245,250}
+\definecolor{codeframe}{RGB}{180,180,210}
+\definecolor{commentcolor}{RGB}{80,130,80}
+\definecolor{keywordcolor}{RGB}{0,60,180}
+\definecolor{stringcolor}{RGB}{160,40,40}
+
+\lstdefinelanguage{SystemVerilog}{
+    morekeywords={
+        module, endmodule, input, output, inout, reg, wire, logic,
+        always, always_ff, always_comb, always_latch, begin, end,
+        if, else, case, casez, default, for, while, parameter,
+        localparam, assign, posedge, negedge, typedef, struct, packed,
+        enum, interface, modport, clocking, task, function, endtask,
+        endfunction, generate, endgenerate, genvar, initial, fork,
+        join, signed, unsigned, integer, real, time, bit, byte,
+        shortint, int, longint, void, import, export, package,
+        endpackage, class, endclass, extends, implements, new,
+        virtual, pure, local, protected, static, automatic,
+        $display, $finish, $readmemh, $time
+    },
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+}
+
+\lstset{
+    language=SystemVerilog,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{keywordcolor}\bfseries,
+    commentstyle=\color{commentcolor}\itshape,
+    stringstyle=\color{stringcolor},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=8pt,
+    breaklines=true,
+    breakatwhitespace=false,
+    tabsize=4,
+    showstringspaces=false,
+    captionpos=b
+}
+
+% --- Tables ---
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+
+% --- Floats & Captions ---
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{
+    font=small,
+    labelfont=bf,
+    format=hang
+}
+
+% --- Headers & Footers ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\small\textit{Architecture of the Simulation Processing Unit}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.2pt}
+
+% --- Chapter Style ---
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+    {\normalfont\huge\bfseries}
+    {\chaptertitlename\ \thechapter}
+    {20pt}
+    {\Huge}
+\titlespacing*{\chapter}{0pt}{-10pt}{30pt}
+
+% --- Hyperlinks (load last) ---
+\usepackage[
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=green!50!black,
+    urlcolor=blue!70!black,
+    bookmarks=true,
+    bookmarksopen=true
+]{hyperref}
+
+% --- Theorem Environments ---
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newtheorem*{note}{Note}
+
+% ============================================================
+%  TITLE PAGE INFORMATION
+% ============================================================
+\title{
+    \vspace{2cm}
+    {\Huge\bfseries Architecture of the\\Simulation Processing Unit}\\[1.5cm]
+    {\large A Deep-Dive into Custom Silicon for Physical Simulation}\\[0.5cm]
+    \rule{\linewidth}{0.5pt}
+}
+\author{
+    \Large Ayush Panchal\\[0.3cm]
+    \normalsize IIT Madras
+}
+\date{\today}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+\maketitle
+\thispagestyle{empty}
+
+\frontmatter
+
+% --- Preface ---
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+This textbook documents the design, architecture, and theoretical foundations of the \textbf{Simulation Processing Unit Version 2 (SPU V2)}, a custom AXI4-compliant hardware accelerator developed at IIT Madras.
+
+The SPU V2 is designed to accelerate matrix-heavy physical simulation workloads by replacing the general-purpose CPU's sequential computation model with spatially-parallel systolic array logic. This book traces the full intellectual journey --- from the fundamental bottleneck of Von Neumann machines, through the theory of systolic architectures, to the concrete implementation details of high-bandwidth bus interfaces and synthesis results.
+
+\bigskip
+\noindent\textit{This work is the product of an iterative hardware-software co-design process, and is intended to serve both as technical documentation and as an educational reference for anyone seeking to understand custom digital accelerator design.}
+
+\vspace{1cm}
+\noindent --- \textit{Ayush Panchal}
+
+% --- Table of Contents ---
+\tableofcontents
+\listoffigures
+\listoftables
+
+\mainmatter
+
+% ============================================================
+% CHAPTER 1: The Physics-to-Silicon Bottleneck
+% ============================================================
+\chapter{The Physics-to-Silicon Bottleneck}
+
+% --- Section 1.1 ---
+\section{The Von Neumann Limitation in Physical Simulations}
+
+The simulation of continuous physical systems---whether mapping the propagation of an electromagnetic wave, evaluating a quantum state matrix, or solving finite-difference equations for fluid dynamics---relies on massive arrays of linear algebra. At the core of these operations is the Multiply-Accumulate (MAC) computation. 
+
+For decades, physical simulations have been constrained not by our mathematical understanding, but by the physical architecture of the computers running them. Nearly all modern software executes on a \textbf{Von Neumann Architecture}. 
+
+In a Von Neumann machine, the processing unit (the CPU) is physically separated from the memory. To perform a single step of a discrete physics simulation, the CPU must:
+\begin{enumerate}
+    \item Fetch the data value from memory.
+    \item Fetch the physical coefficient from memory.
+    \item Multiply the two values together.
+    \item Read the current accumulation total from memory.
+    \item Add the new product to the accumulation total.
+    \item Write the new total back to memory.
+\end{enumerate}
+
+This back-and-forth movement across the system bus creates a fundamental limitation known as the \textit{Von Neumann Bottleneck}. The CPU spends more time moving data than it does computing physics.
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        box/.style={draw, thick, minimum width=3cm, minimum height=2cm, align=center, rounded corners=2pt},
+        bus/.style={draw, <->, line width=2pt, blue!70!black}
+    ]
+        % Nodes
+        \node[box, fill=red!10] (cpu) {\textbf{CPU}\\(ALU \& Control)};
+        \node[box, fill=green!10, right=4cm of cpu] (mem) {\textbf{Memory}\\(Data \& Coeffs)};
+        
+        % Bus
+        \draw[bus] (cpu) -- node[above, text=black] {The Bottleneck} node[below, text=black] {Single Data Bus} (mem);
+        
+        % Annotations
+        \node[align=center, text=red!80!black, below=0.5cm of cpu] {Computes 1 MAC\\per clock cycle};
+        \node[align=center, text=green!80!black, below=0.5cm of mem] {Stores millions\\of parameters};
+    \end{tikzpicture}
+    \caption{The Von Neumann Bottleneck: The physical separation of memory and compute throttles the evaluation of complex differential equations.}
+    \label{fig:von_neumann}
+\end{figure}
+
+When a numerical solver breaks down a Partial Differential Equation (PDE) into a massive matrix multiplication, the Von Neumann architecture forces the evaluation to happen \textit{temporally}---one step at a time, one clock cycle after another. As the resolution of the physical simulation scales, the time required to solve the matrix increases exponentially. To achieve real-time, high-fidelity physical simulations, we must abandon the general-purpose CPU and architect custom silicon that maps the mathematics directly into spatial logic gates.
+
+% --- Section 1.2 ---
+\section{Temporal vs. Spatial Computation}
+
+To overcome the Von Neumann bottleneck, we must shift our paradigm of how computation is organized. This requires understanding the difference between \textit{temporal} and \textit{spatial} computation.
+
+\subsection*{Temporal Computation (Software)}
+When we write a software algorithm in Python or C++, we are defining a \textit{temporal} sequence of events. Consider a simple loop calculating a vector dot product:
+
+\begin{verbatim}
+    for i in range(N):
+        accum = accum + (data[i] * coeff[i])
+\end{verbatim}
+
+In this temporal model, the physical hardware (the CPU's Arithmetic Logic Unit, or ALU) remains fixed, while the data is pumped through it over time. Cycle 1 processes index 0; Cycle 2 processes index 1, and so on. The total time to solve the equation scales linearly with $N$ ($\mathcal{O}(N)$). The computation is spread out across \textit{time}.
+
+\subsection*{Spatial Computation (Hardware)}
+Custom silicon design allows us to abandon the temporal loop. Instead of reusing a single ALU over time, we physically instantiate multiple arithmetic units across the surface of the silicon chip. This is known as \textit{spatial} computation.
+
+If an equation requires $N$ multiplications, a spatial architecture physically wires $N$ multipliers side-by-side. The data flows through this physical space, allowing all operations to occur simultaneously in a single clock cycle ($\mathcal{O}(1)$ time complexity). By trading silicon area (space) for execution speed (time), we can achieve massive throughput for physical simulations.
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        node distance=1.5cm,
+        alu/.style={draw, thick, fill=blue!10, regular polygon, regular polygon sides=3, shape border rotate=180, inner sep=1pt, minimum size=1.5cm},
+        reg/.style={draw, thick, fill=gray!20, minimum width=1.5cm, minimum height=0.8cm},
+        path/.style={draw, ->, thick}
+    ]
+        
+        % --- Temporal (Left Side) ---
+        \node[align=center] at (0, 2) {\textbf{Temporal Computation}\\(Software Loop)};
+        
+        \node[alu] (t_alu) at (0, 0) {ALU};
+        \node[reg] (t_reg) at (0, -2.5) {Memory};
+        
+        \draw[path] (t_reg.north) -- node[left] {Data $i$} (t_alu.north);
+        \draw[path] (t_alu.south) to[bend left=45] node[right] {Result $i$} (t_reg.east);
+        \node[align=center, text=red!80!black] at (0, -4) {$N$ Clock Cycles};
+
+        % Divider
+        \draw[dashed, thick, gray] (3, 2.5) -- (3, -4.5);
+
+        % --- Spatial (Right Side) ---
+        \node[align=center] at (7, 2) {\textbf{Spatial Computation}\\(Hardware Pipeline)};
+        
+        \node[alu] (s_alu1) at (5, 0) {ALU 0};
+        \node[alu] (s_alu2) at (7, 0) {ALU 1};
+        \node[alu] (s_alu3) at (9, 0) {ALU 2};
+        
+        \draw[path] (5, 1.5) node[above] {Data 0} -- (s_alu1.north);
+        \draw[path] (7, 1.5) node[above] {Data 1} -- (s_alu2.north);
+        \draw[path] (9, 1.5) node[above] {Data 2} -- (s_alu3.north);
+        
+        \draw[path] (s_alu1.south) -- (5, -1.5) node[below] {Result 0};
+        \draw[path] (s_alu2.south) -- (7, -1.5) node[below] {Result 1};
+        \draw[path] (s_alu3.south) -- (9, -1.5) node[below] {Result 2};
+
+        \node[align=center, text=green!60!black] at (7, -4) {1 Clock Cycle};
+
+    \end{tikzpicture}
+    \caption{Comparison of Temporal vs. Spatial execution architectures. Spatial architectures unroll software loops into physical hardware components.}
+    \label{fig:temporal_vs_spatial}
+\end{figure}
+
+The SPU V2 is fundamentally a spatial compute engine. It replaces the temporal \texttt{for} loop with a 2D spatial grid of multiply-accumulate nodes.
+
+% --- Section 1.3 ---
+\section{Introduction to the Multiply-Accumulate (MAC) Operation}
+
+At the absolute core of nearly every numerical physics solver and digital signal processing (DSP) algorithm lies a single, deceptively simple mathematical equation: the Multiply-Accumulate (MAC) operation.
+
+\subsection*{The Mathematics of the MAC}
+Whether calculating the dot product of two quantum state vectors, computing a convolution for a finite impulse response (FIR) filter, or evaluating a finite-difference stencil for fluid dynamics, the inner-most computational loop reduces to calculating the sum of products:
+
+\begin{equation}
+    y = y + (x_i \cdot w_i)
+\end{equation}
+
+Where $x_i$ represents the incoming data (such as a discrete sensor reading or spatial grid value), $w_i$ represents a physical coefficient (such as a filter tap or physical coupling constant), and $y$ is the running accumulation.
+
+In a software environment, executing this equation requires multiple discrete instructions (load $x$, load $w$, multiply, load $y$, add, store $y$). In custom hardware design, we condense this entire equation into a single physical logic block known as a \textbf{MAC Unit}.
+
+\subsection*{The Hardware Anatomy of a MAC Unit}
+To execute this operation natively in silicon in exactly one clock cycle, a MAC unit requires three distinct hardware components wired directly together:
+
+\begin{enumerate}
+    \item \textbf{The Multiplier (Combinational Logic):} Takes the two $n$-bit inputs ($x$ and $w$) and immediately calculates their $2n$-bit product using arrays of logic gates.
+    \item \textbf{The Adder (Combinational Logic):} Takes the immediate product from the multiplier and adds it to the current value held in the accumulator.
+    \item \textbf{The Accumulator (Sequential Logic):} A memory register (typically composed of D-flip-flops) that holds the running total. Unlike combinational logic, it only updates its internal value when triggered by the rising edge of the system clock.
+\end{enumerate}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        thick,
+        node distance=1.5cm,
+        op/.style={draw, circle, minimum size=1.2cm, fill=orange!10, align=center},
+        reg/.style={draw, rectangle, minimum width=2.5cm, minimum height=1cm, fill=blue!10, align=center},
+        wire/.style={draw, ->, line width=1.2pt}
+    ]
+        
+        % Nodes
+        \node[op] (mult) {$\times$};
+        \node[op, below=1.5cm of mult] (add) {$+$};
+        \node[reg, right=2cm of add] (accum) {Accumulator\\Register ($y$)};
+        
+        % Inputs
+        \draw[wire] ($(mult.north west)+(-1, 1)$) -- node[above left] {Data ($x_i$)} (mult.north west);
+        \draw[wire] ($(mult.north east)+(1, 1)$) -- node[above right] {Coeff ($w_i$)} (mult.north east);
+        
+        % Internal Wires
+        \draw[wire] (mult.south) -- node[right] {$x_i \cdot w_i$} (add.north);
+        \draw[wire] (add.east) -- node[above] {New $y$} (accum.west);
+        
+        % Feedback loop
+        \coordinate (fb1) at ($(accum.south)+(0,-1.2)$);
+        \coordinate (fb2) at ($(add.south)+(0,-1.2)$);
+        \draw[wire, blue!80!black] (accum.south) -- (fb1) -- (fb2) -- (add.south) node[midway, right, yshift=0.6cm] {Old $y$};
+
+        % Clock
+        \draw[wire, red!80!black] ($(accum.north)+(0,1)$) -- node[right] {Clock Edge} (accum.north);
+        
+        % Bounding Box for the MAC Unit
+        \draw[dashed, gray] (-2.5, 2.5) rectangle (6, -4);
+        \node[gray, anchor=north east] at (6, 2.5) {Single Hardware MAC Unit};
+
+    \end{tikzpicture}
+    \caption{Hardware block diagram of a standard MAC unit. The feedback loop from the accumulator back into the adder is what allows the unit to keep a running total.}
+    \label{fig:mac_unit}
+\end{figure}
+
+In the architecture of the SPU V2, the datapath operates at 16-bit precision. Therefore, the multiplier processes a 16-bit data value and a 16-bit coefficient to produce a 32-bit product. The adder and accumulator are specifically scaled to 32 bits to prevent arithmetic overflow when simulating deep physical datasets.
+
+% ============================================================
+% CHAPTER 2: Systolic Architectures
+% ============================================================
+\chapter{Systolic Architectures}
+
+% --- Section 2.1 ---
+\section{The Anatomy of a 2D MAC Grid}
+
+While a single Multiply-Accumulate (MAC) unit operating in spatial hardware is vastly more efficient than a temporal software loop, a single unit still represents a bottleneck when processing thousands or millions of data points. To achieve true acceleration for linear algebra, we must tile these MAC units across the silicon.
+
+In 1978, H.T. Kung and C.E. Leiserson introduced a revolutionary hardware design known as the \textbf{Systolic Array}. The concept was simple but profound: organize a grid of processing elements (like MAC units) such that data flows synchronously through them, much like blood pumping through a biological heart (systole). 
+
+Instead of reading from and writing to a central memory bank, each MAC unit passes its data directly to its physical neighbor. This localized, nearest-neighbor communication allows the hardware to scale massively without crippling the memory bandwidth.
+
+\subsection*{Constructing the Grid}
+In the architecture of the SPU V2, we implement a two-dimensional $N \times N$ systolic grid. The anatomy of this grid relies on orthogonal data pathways:
+
+\begin{itemize}
+    \item \textbf{Horizontal Pathways (Data):} The vector of incoming physical data ($x$) enters from the left boundary of the grid. It propagates horizontally across the rows, moving one node to the right with every clock cycle.
+    \item \textbf{Vertical Pathways (Coefficients):} The vector of physical coefficients ($w$) enters from the top boundary of the grid. It propagates vertically down the columns, moving one node down with every clock cycle.
+\end{itemize}
+
+Where a row and a column intersect, a MAC unit sits waiting. When an $x$ value and a $w$ value arrive at the node simultaneously, the MAC unit computes their product and updates its internal accumulator. 
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        mac/.style={draw, thick, fill=orange!15, minimum size=1.5cm, align=center, rounded corners=2pt},
+        data_path/.style={draw, ->, thick, blue!80!black},
+        coeff_path/.style={draw, ->, thick, red!80!black}
+    ]
+        
+        % 4x4 Grid for textbook illustration
+        \foreach \row in {0,1,2,3} {
+            \foreach \col in {0,1,2,3} {
+                \node[mac] (m_\row_\col) at (\col*2.5, -\row*2.5) {MAC\\$[\row][\col]$};
+            }
+        }
+        
+        % Data inputs (Horizontal)
+        \foreach \row in {0,1,2,3} {
+            \draw[data_path] ($(m_\row_0.west)+(-1.5,0)$) node[left, text=black] {$x_{\row}$} -- (m_\row_0.west);
+            \draw[data_path] (m_\row_0.east) -- (m_\row_1.west);
+            \draw[data_path] (m_\row_1.east) -- (m_\row_2.west);
+            \draw[data_path] (m_\row_2.east) -- (m_\row_3.west);
+            \draw[data_path] (m_\row_3.east) -- ($(m_\row_3.east)+(1,0)$);
+        }
+        
+        % Coefficient inputs (Vertical)
+        \foreach \col in {0,1,2,3} {
+            \draw[coeff_path] ($(m_0_\col.north)+(0,1.5)$) node[above, text=black] {$w_{\col}$} -- (m_0_\col.north);
+            \draw[coeff_path] (m_0_\col.south) -- (m_1_\col.north);
+            \draw[coeff_path] (m_1_\col.south) -- (m_2_\col.north);
+            \draw[coeff_path] (m_2_\col.south) -- (m_3_\col.north);
+            \draw[coeff_path] (m_3_\col.south) -- ($(m_3_\col.south)+(0,-1)$);
+        }
+
+    \end{tikzpicture}
+    \caption{The foundational routing of a $3 \times 3$ Systolic MAC Array. Data ($x$) flows left-to-right, while coefficients ($w$) flow top-to-bottom. Operations execute at the intersections.}
+    \label{fig:systolic_anatomy}
+\end{figure}
+
+By organizing the hardware this way, an $N \times N$ grid can perform $N^2$ simultaneous Multiply-Accumulate operations every single clock cycle. This architectural topology is the secret behind the immense processing power of modern AI accelerators (like Google's TPUs) and high-performance DSP engines.
+
+% --- Section 2.2 ---
+\section{Output-Stationary Data Flow}
+
+When architecting a systolic array, the designer must decide how to map the three variables of the MAC equation ($x$, $w$, and $y$) onto the physical grid. Because only two variables can flow orthogonally, one variable must remain physically trapped inside the MAC unit for the duration of the calculation. 
+
+This choice defines the \textit{dataflow} of the array. The three primary dataflow architectures are:
+\begin{enumerate}
+    \item \textbf{Weight-Stationary (WS):} The physical coefficients ($w$) are loaded into the MAC units and stay there. Data flows horizontally, and partial sums flow vertically. (Commonly used in AI accelerators like Google's TPU).
+    \item \textbf{Data-Stationary (DS):} The input data ($x$) stays in the MAC units, while coefficients and partial sums flow around them.
+    \item \textbf{Output-Stationary (OS):} The partial sum or output ($y$) stays trapped in the accumulator. Input data ($x$) and coefficients ($w$) flow across the grid.
+\end{enumerate}
+
+\subsection*{The SPU V2 Architecture: Output-Stationary}
+The SPU V2 utilizes an \textbf{Output-Stationary (OS)} architecture. This is particularly advantageous for high-order FIR filters and physical simulations where the accumulation matrix is large, but we only care about reading the \textit{final} resolved matrix, not the intermediate steps.
+
+By keeping the accumulator physically stationary, we eliminate the need to route massive 32-bit partial sums between nodes. Only the smaller 16-bit data and coefficients need to travel across the silicon, significantly reducing wire congestion and power consumption. 
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        mac/.style={draw, thick, fill=orange!10, minimum size=1.8cm, align=center, rounded corners=2pt},
+        data_path/.style={draw, ->, thick, blue!80!black},
+        time_label/.style={font=\bfseries\large, text=gray}
+    ]
+        
+        % --- Cycle T ---
+        \node[time_label] at (0, 2) {Clock Cycle $t$};
+        \node[mac] (m1_1) at (0, 0) {$y=0$};
+        \node[mac] (m1_2) at (2.5, 0) {$y=0$};
+        \draw[data_path] (-1.5, 0.3) node[left, text=black] {$x_0$} -- ($(m1_1.west)+(0,0.3)$);
+        \draw[data_path, red!80!black] (0, 1.5) node[above, text=black] {$w_0$} -- (m1_1.north);
+        
+        % --- Cycle T+1 ---
+        \node[time_label] at (5, 2) {Clock Cycle $t+1$};
+        \node[mac] (m2_1) at (5, 0) {$y = x_0 w_0$};
+        \node[mac] (m2_2) at (7.5, 0) {$y=0$};
+        \draw[data_path] (3.5, 0.3) node[left, text=black] {$x_1$} -- ($(m2_1.west)+(0,0.3)$);
+        \draw[data_path] ($(m2_1.east)+(0,0.3)$) -- node[above, text=black, font=\scriptsize] {$x_0$} ($(m2_2.west)+(0,0.3)$);
+        
+        \draw[data_path, red!80!black] (5, 1.5) node[above, text=black] {$w_1$} -- (m2_1.north);
+        \draw[data_path, red!80!black] (7.5, 1.5) node[above, text=black] {$w_0$} -- (m2_2.north);
+
+        % --- Cycle T+2 ---
+        \node[time_label] at (11, 2) {Clock Cycle $t+2$};
+        \node[mac] (m3_1) at (10, 0) {$y = x_0 w_0$\\$+ x_1 w_1$};
+        \node[mac] (m3_2) at (12.5, 0) {$y = x_0 w_0$};
+        \draw[data_path] (8.5, 0.3) node[left, text=black] {$x_2$} -- ($(m3_1.west)+(0,0.3)$);
+        \draw[data_path] ($(m3_1.east)+(0,0.3)$) -- node[above, text=black, font=\scriptsize] {$x_1$} ($(m3_2.west)+(0,0.3)$);
+        
+        \draw[data_path, red!80!black] (10, 1.5) node[above, text=black] {$w_2$} -- (m3_1.north);
+        \draw[data_path, red!80!black] (12.5, 1.5) node[above, text=black] {$w_1$} -- (m3_2.north);
+
+    \end{tikzpicture}
+    \caption{Time-lapse of an Output-Stationary row. The accumulation ($y$) builds up inside the stationary physical nodes, while the data ($x$) and coefficients ($w$) shift through the pipeline on each clock edge.}
+    \label{fig:output_stationary}
+\end{figure}
+
+As seen in Figure \ref{fig:output_stationary}, it takes a few initial clock cycles to ``fill the pipe'' (latency), but once the grid is fully saturated with data, the array achieves peak throughput, completing a massive accumulation matrix in a fraction of the time a CPU would require.
+
+% --- Section 2.3 ---
+\section{Mathematical Proof of Hardware Speedup}
+
+The defining metric of any custom hardware accelerator is its speedup factor relative to a standard software baseline. In the case of the SPU V2, verification against a floating-point Python baseline yielded a measured 69.5x hardware speedup. To understand the origin of this massive performance leap, we must analyze the computational time complexity of both systems.
+
+\subsection*{The Software Baseline Complexity}
+Consider calculating a continuous stream of data against a $4 \times 4$ physical coefficient matrix. To compute a single $4 \times 4$ output matrix, a standard CPU must execute 16 individual Multiply-Accumulate (MAC) operations. 
+
+In a software loop, each MAC requires memory fetch, decode, and execute instructions. If we define $T_{cpu}$ as the time to complete one software MAC loop, the total time to compute one full matrix is:
+\begin{equation}
+    Time_{software} = 16 \cdot T_{cpu}
+\end{equation}
+If we process $B$ blocks of data (our \texttt{BLOCK\_SIZE}), the temporal complexity scales linearly: $\mathcal{O}(B \cdot N^2)$, where $N=4$.
+
+\subsection*{The Hardware Pipeline Complexity}
+In the SPU V2's Output-Stationary architecture, all 16 MAC units operate simultaneously. However, because data flows systolically across the array, the grid does not produce its first answer instantaneously. 
+
+The hardware execution time is divided into two phases:
+\begin{enumerate}
+    \item \textbf{Pipeline Latency (Fill Time):} It takes $(2N - 1)$ clock cycles for the first piece of data to reach the furthest node in an $N \times N$ grid. For a $4 \times 4$ grid, it takes 7 clock cycles to ``fill the pipe''.
+    \item \textbf{Steady-State Throughput:} Once the grid is full, it finishes a complete $4 \times 4$ accumulation matrix \textit{every single clock cycle}.
+\end{enumerate}
+
+If $T_{clk}$ is the period of the hardware clock, the total time to compute $B$ blocks of data is:
+\begin{equation}
+    Time_{hardware} = (2N - 1 + B) \cdot T_{clk}
+\end{equation}
+
+For a massive data stream (e.g., $B = 10,000$), the initial 7 cycles of latency become mathematically insignificant. The hardware asymptotically approaches $\mathcal{O}(B)$ time. Because it calculates 16 MACs per cycle, the theoretical speedup factor approaches $16 \cdot (T_{cpu} / T_{clk})$, culminating in the 69.5x real-world performance gain.
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        thick
+    ]
+        % Axes
+        \draw[->] (0,0) -- (8,0) node[right] {Data Blocks ($B$)};
+        \draw[->] (0,0) -- (0,5) node[above] {Execution Time ($t$)};
+        
+        % Software Line (Steep)
+        \draw[color=red!80!black, line width=1.5pt] (0,0) -- (4,4.5) node[right] {Software $\mathcal{O}(B \cdot N^2)$};
+        
+        % Hardware Line (Flat/Low slope)
+        \draw[color=green!60!black, line width=1.5pt] (0,0.5) -- (7,1.5) node[right] {SPU V2 Hardware $\mathcal{O}(B)$};
+        
+        % Annotations
+        \draw[dashed, gray] (0, 0.5) -- (-0.2, 0.5) node[left] {Latency};
+        
+        % Highlight the gap
+        \draw[<->, blue, dashed] (3, 0.95) -- (3, 3.35) node[midway, right] {\textbf{Massive Speedup}};
+
+    \end{tikzpicture}
+    \caption{Execution time comparison between temporal software execution and the SPU V2 spatial hardware pipeline. As data scales, the hardware advantage becomes massive due to $\mathcal{O}(1)$ steady-state matrix throughput.}
+    \label{fig:speedup_graph}
+\end{figure}
+
+% --- Section 2.4 ---
+\section{Mapping FIR and IIR Filters to the Systolic Grid}
+
+The standard Finite Impulse Response (FIR) filter is defined by the discrete convolution sum:
+\begin{equation}
+    y[n] = \sum_{k=0}^{M-1} h[k] \cdot x[n-k]
+\end{equation}
+Where $h[k]$ represents the $M$ filter taps (coefficients), and $x[n]$ represents the streaming sensor data.
+
+To map this mathematical equation onto the $4 \times 4$ Output-Stationary array, we physically lock the filter taps ($h$) into the vertical coefficient stream ($w$). The streaming time-series sensor data ($x$) is routed into the horizontal data stream. As the time-series shifts horizontally, it naturally mimics the $n-k$ delay inherent in the FIR equation. The stationary accumulator computes the full sum of products over time. 
+
+Unlike Infinite Impulse Response (IIR) filters, which require a feedback loop mapping previous outputs ($y[n-1]$) back into the input stream, the FIR structure maps perfectly to a unidirectional systolic flow without risk of feedback latency stalls or data hazards.
+
+% ============================================================
+% CHAPTER 3: The SPU V2 Datapath
+% ============================================================
+\chapter{The SPU V2 Datapath}
+
+% --- Section 3.1 ---
+\section{Module Breakdown and SystemVerilog Parameters}
+
+The SPU V2 Datapath, encapsulated within the \texttt{spu\_v2\_systolic\_core.sv} module, is the beating heart of the accelerator. Its sole responsibility is to ingest physical data and coefficients, multiply them, and accumulate the results in a 2D spatial grid. 
+
+To ensure the IP is reusable for different simulation scales, we define two critical \texttt{parameter}s in SystemVerilog:
+\begin{itemize}
+    \item \textbf{\texttt{DATA\_WIDTH = 16}:} This specifies that every single data point ($x$) and coefficient ($w$) is a 16-bit signed integer. 16-bit precision provides enough dynamic range for many physical applications while minimizing silicon area footprint compared to 32-bit or floating-point designs.
+    \item \textbf{\texttt{ARRAY\_SIZE = 4}:} This sets the dimensionality of the grid. An \texttt{ARRAY\_SIZE} of 4 generates a $4 \times 4$ matrix containing 16 discrete MAC units.
+\end{itemize}
+
+% --- Section 3.2 ---
+\section{Detailed Data Flow in the Hardware Grid}
+
+Before diving into the code, we must visualize exactly how the bits move across the silicon space on every clock cycle.
+
+The hardware utilizes an \textbf{Output-Stationary (OS)} systolic grid. 
+\begin{enumerate}
+    \item The 16-bit input data ($x$) arrives as a vector at the left boundary of the grid.
+    \item The 16-bit coefficients ($w$) arrive as a vector at the top boundary.
+    \item On every rising clock edge (\texttt{posedge aclk}), the data shifts one node to the right, and the coefficients shift one node down.
+    \item The product of $x \cdot w$ is added to a stationary 32-bit accumulator trap at the intersection.
+\end{enumerate}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        mac/.style={draw, thick, fill=orange!10, minimum size=1.8cm, align=center, rounded corners=2pt},
+        data_path/.style={draw, ->, thick, blue!80!black},
+        coeff_path/.style={draw, ->, thick, red!80!black}
+    ]
+        
+        % 4x4 Grid for Data Flow
+        \foreach \row in {0,1,2,3} {
+            \foreach \col in {0,1,2,3} {
+                \node[mac] (m\row\col) at (\col*2.8, -\row*2.5) {$y_{\row\col}$\\(32b)};
+            }
+        }
+        
+        % Horizontal Data Flow (16-bit)
+        \foreach \row in {0,1,2,3} {
+            \draw[data_path] ($(m\row0.west)+(-1.2,0.3)$) node[left, text=black] {$x_{\row}$} -- ($(m\row0.west)+(0,0.3)$);
+            \draw[data_path] ($(m\row0.east)+(0,0.3)$) -- ($(m\row1.west)+(0,0.3)$);
+            \draw[data_path] ($(m\row1.east)+(0,0.3)$) -- ($(m\row2.west)+(0,0.3)$);
+            \draw[data_path] ($(m\row2.east)+(0,0.3)$) -- ($(m\row3.west)+(0,0.3)$);
+            \draw[data_path] ($(m\row3.east)+(0,0.3)$) -- ($(m\row3.east)+(0.8,0.3)$);
+        }
+
+        % Vertical Coefficient Flow (16-bit)
+        \foreach \col in {0,1,2,3} {
+            \draw[coeff_path] ($(m0\col.north)+(0,1)$) node[above, text=black] {$w_{\col}$} -- (m0\col.north);
+            \draw[coeff_path] (m0\col.south) -- (m1\col.north);
+            \draw[coeff_path] (m1\col.south) -- (m2\col.north);
+            \draw[coeff_path] (m2\col.south) -- (m3\col.north);
+            \draw[coeff_path] (m3\col.south) -- ($(m3\col.south)+(0,-0.8)$);
+        }
+
+    \end{tikzpicture}
+    \caption{Data flow routing through the Systolic Grid. The 32-bit accumulators ($y$) are stationary, while the 16-bit data and coefficients stream across the orthogonal pipelines.}
+    \label{fig:data_flow}
+\end{figure}
+
+% --- Section 3.3 ---
+\section{Bypassing the 2D Array Elaboration Bug (The Flattening Technique)}
+
+In modern SystemVerilog, one can define multi-dimensional arrays easily. The $4 \times 4$ accumulator grid should conceptually be a 2D array of 32-bit registers. However, many synthesis tools (like older versions of Yosys or strict open-source toolchains like Icarus Verilog) struggle to resolve multi-dimensional unpacked arrays across module ports.
+
+To guarantee universal compatibility, the SPU V2 employs a \textbf{Flattening Technique}. We define a 1D flat vector (\texttt{accum\_out}) at the module port, which acts as a contiguous ribbon of bits: $16 \text{ nodes} \times 32 \text{ bits/node} = 512 \text{ bits}$. 
+
+Inside the module, we declare the 2D array for intuitive addressing:
+\begin{verbatim}
+logic signed [31:0] accum_internal [ARRAY_SIZE][ARRAY_SIZE];
+\end{verbatim}
+
+Then, we use a \texttt{generate} block to algorithmically slice and map the 2D matrix into the flat 1D output vector, allowing seamless data passing without confusing the synthesis elaboration phase.
+
+% --- Section 3.4 ---
+\section{Line-by-Line Code Breakdown: \texttt{spu\_v2\_systolic\_core.sv}}
+
+Below is the complete, line-by-line breakdown of the Systolic Core RTL. We examine what each keyword does and how the spatial hardware is generated.
+
+\begin{lstlisting}[language=SystemVerilog, caption={Module Declaration and Ports}, firstnumber=1]
+`timescale 1ns / 1ps
+
+module spu_v2_systolic_core #(
+    parameter DATA_WIDTH = 16,
+    parameter ARRAY_SIZE = 4
+)(
+    input  logic                                  aclk,
+    input  logic                                  aresetn,
+    input  logic                                  enable,
+    
+    input  logic signed [ARRAY_SIZE-1:0][DATA_WIDTH-1:0] data_in,
+    input  logic signed [ARRAY_SIZE-1:0][DATA_WIDTH-1:0] coeff_in,
+    
+    // Flat 1D vector for universal compatibility
+    output logic [ARRAY_SIZE*ARRAY_SIZE*(2*DATA_WIDTH)-1:0] accum_out
+);
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 1 (\texttt{`timescale}):} Defines the simulation time unit (1ns) and precision (1ps).
+    \item \textbf{Line 3 (\texttt{module}):} Declares the start of the hardware block.
+    \item \textbf{Line 4-5 (\texttt{parameter}):} Constants set at compile time. \texttt{DATA\_WIDTH} is 16, and \texttt{ARRAY\_SIZE} is 4.
+    \item \textbf{Line 7-9:} Standard control signals. \texttt{aclk} is the system clock, \texttt{aresetn} is an active-low reset, and \texttt{enable} determines if the core processes data this cycle.
+    \item \textbf{Line 11-12 (\texttt{logic signed}):} The input vectors for data and coefficients. They are declared as \texttt{signed} so that the multiplication naturally handles Two's Complement math. They are 2D packed arrays (e.g., 4 elements of 16 bits).
+    \item \textbf{Line 15:} The flat 512-bit output vector representing the $4 \times 4$ array of 32-bit accumulators ($4 \times 4 \times 32 = 512$).
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Internal Storage Arrays}, firstnumber=18]
+    // Internal unpacked array for Icarus Verilog compatibility
+    logic signed [2*DATA_WIDTH-1:0] accum_internal [ARRAY_SIZE][ARRAY_SIZE];
+    
+    logic signed [ARRAY_SIZE-1:0][ARRAY_SIZE-1:0][DATA_WIDTH-1:0] data_pipe;
+    logic signed [ARRAY_SIZE-1:0][ARRAY_SIZE-1:0][DATA_WIDTH-1:0] coeff_pipe;
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 19:} The internal 2D array of 32-bit accumulators. Note the \texttt{2*DATA\_WIDTH} ensures the accumulator has double the bit-width of the inputs to prevent overflow.
+    \item \textbf{Line 21-22:} The shift registers for the data and coefficients. These form the "conveyor belts" that route the inputs horizontally (\texttt{data\_pipe}) and vertically (\texttt{coeff\_pipe}) across the grid.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Hardware Generation Loop}, firstnumber=24]
+    genvar i, j;
+    generate
+        for (i = 0; i < ARRAY_SIZE; i++) begin : gen_mac_row
+            for (j = 0; j < ARRAY_SIZE; j++) begin : gen_mac_col
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 24 (\texttt{genvar}):} A special variable used only during synthesis to duplicate hardware.
+    \item \textbf{Line 25-27 (\texttt{generate}):} This does not run in a loop over time like software. Instead, it instructs the synthesizer to physically copy and paste the logic inside the loop 16 times, wiring them in a $4 \times 4$ grid!
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={MAC Node Connections}, firstnumber=29]
+                wire signed [DATA_WIDTH-1:0] cur_data;
+                wire signed [DATA_WIDTH-1:0] cur_coeff;
+                
+                if (j == 0) begin : gen_data_in_edge
+                    assign cur_data = data_in[i];
+                end else begin : gen_data_pipe
+                    assign cur_data = data_pipe[i][j-1];
+                end
+                
+                if (i == 0) begin : gen_coeff_in_edge
+                    assign cur_coeff = coeff_in[j];
+                end else begin : gen_coeff_pipe
+                    assign cur_coeff = coeff_pipe[i-1][j];
+                end
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 29-30 (\texttt{wire}):} Combinatorial physical wires for the inputs to the current MAC node.
+    \item \textbf{Line 32-36 (\texttt{assign}):} For data: If this node is in the first column (\texttt{j == 0}), it grabs its data from the external module input \texttt{data\_in}. Otherwise, it grabs its data from the node directly to its left (\texttt{data\_pipe[i][j-1]}).
+    \item \textbf{Line 38-42 (\texttt{assign}):} For coefficients: If this node is in the first row (\texttt{i == 0}), it grabs its coefficient from the external module input \texttt{coeff\_in}. Otherwise, it grabs its coefficient from the node directly above it (\texttt{coeff\_pipe[i-1][j]}).
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={The Clocked MAC Operation}, firstnumber=44]
+                always_ff @(posedge aclk) begin
+                    if (!aresetn) begin
+                        accum_internal[i][j] <= '0;
+                        data_pipe[i][j]  <= '0;
+                        coeff_pipe[i][j] <= '0;
+                    end 
+                    else if (enable) begin
+                        accum_internal[i][j] <= accum_internal[i][j] + (cur_data * cur_coeff);
+                        data_pipe[i][j] <= cur_data;
+                        coeff_pipe[i][j] <= cur_coeff;
+                    end
+                end
+            end
+        end
+    endgenerate
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 44 (\texttt{always\_ff}):} This block defines Sequential Logic (Flip-Flops). The logic inside only evaluates on the rising edge (\texttt{posedge}) of the clock.
+    \item \textbf{Line 45-49:} If the reset is low (\texttt{!aresetn}), we clear the accumulators and the shift registers to zero (\texttt{'0}).
+    \item \textbf{Line 51:} The critical MAC equation! The current data and coefficient are multiplied, and the result is added to the current accumulation.
+    \item \textbf{Line 52-53:} The current data and coefficient are saved into the pipeline registers so that on the next clock cycle, the downstream nodes can access them.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Vector Flattening}, firstnumber=60]
+    // Pack the internal array into the 1D output vector
+    genvar r, c;
+    generate
+        for (r = 0; r < ARRAY_SIZE; r++) begin : gen_out_r
+            for (c = 0; c < ARRAY_SIZE; c++) begin : gen_out_c
+                assign accum_out[(r*ARRAY_SIZE + c)*(2*DATA_WIDTH) +: (2*DATA_WIDTH)] = accum_internal[r][c];
+            end
+        end
+    endgenerate
+
+endmodule
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 65 (\texttt{+: syntax}):} This is the SystemVerilog indexed part-select syntax. It takes the 32 bits from \texttt{accum\_internal[r][c]} and slices them into the exact bit location of the flat 512-bit \texttt{accum\_out} array.
+    \item \textbf{Line 70:} Closes the module.
+\end{itemize}
+
+% ============================================================
+% CHAPTER 4: High-Bandwidth Interfaces (The Conveyor Belt)
+% ============================================================
+\chapter{High-Bandwidth Interfaces (The Conveyor Belt)}
+
+% --- Section 4.1 ---
+\section{The Need for Standardized Bus Protocols}
+
+A custom hardware accelerator, no matter how fast its internal datapath, is useless if it cannot communicate with the rest of the computer system. The CPU needs a way to send raw data into the accelerator and retrieve the processed results.
+
+Historically, hardware engineers designed custom communication pins for every chip. This made integrating different IPs incredibly difficult. To solve this, ARM developed the \textbf{Advanced eXtensible Interface (AXI)} standard. By adopting AXI, the SPU V2 becomes a "plug-and-play" module that can connect directly to modern CPUs (like the ARM Cortex cores on Zynq FPGAs) and Direct Memory Access (DMA) controllers.
+
+% --- Section 4.2 ---
+\section{AXI4-Stream: Theory and Implementation}
+
+The AXI protocol comes in a few flavors. For moving massive amounts of physical sensor data quickly, we use \textbf{AXI4-Stream}. 
+
+AXI4-Stream is fundamentally a one-way conveyor belt. It does not use memory addresses. It simply pushes data from a Master to a Slave as fast as possible. The protocol relies on a crucial two-wire handshake:
+
+\begin{itemize}
+    \item \textbf{\texttt{TVALID} (Master $\rightarrow$ Slave):} The Master asserts this high when it has put valid data on the bus.
+    \item \textbf{\texttt{TREADY} (Slave $\rightarrow$ Master):} The Slave asserts this high when it is ready to accept data.
+\end{itemize}
+
+A successful data transfer (a "beat") \textit{only} occurs on the clock edge where both \texttt{TVALID} and \texttt{TREADY} are High simultaneously. If the Slave is busy, it drops \texttt{TREADY}, and the Master must hold the data steady until the Slave is ready.
+
+Additionally, the \textbf{\texttt{TLAST}} signal is pulsed High by the Master alongside the very last piece of data in a packet, signaling the end of a transmission.
+
+% --- Section 4.3 ---
+\section{Finite State Machines (FSMs)}
+
+To manage the complex timing of the AXI handshake and control when the systolic core should compute versus when it should export data, we use a \textbf{Finite State Machine (FSM)}.
+
+An FSM is a digital logic construct that can exist in exactly one "State" at any given time. Depending on external inputs, the FSM transitions between states on the clock edge. 
+
+In the SPU V2, the FSM has three states:
+\begin{enumerate}
+    \item \textbf{IDLE:} Waiting for data. Computes data as it streams in.
+    \item \textbf{SNAPSHOT:} The computation block is finished. Freezes the final matrix into a shadow register in one clock cycle.
+    \item \textbf{TRANSMIT:} Serializes the 2D matrix out through the AXI4-Stream Master interface row by row.
+\end{enumerate}
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}[
+        font=\sffamily,
+        >=stealth,
+        state/.style={draw, thick, circle, minimum size=2.5cm, align=center, fill=blue!10},
+        trans/.style={draw, ->, thick}
+    ]
+        
+        \node[state] (idle) at (0, 0) {\textbf{IDLE}};
+        \node[state] (wait) at (4, 0) {\textbf{WAIT}};
+        \node[state] (snap) at (8, 0) {\textbf{SNAP}};
+        \node[state] (trans) at (4, -4) {\textbf{TRANSMIT}};
+        
+        \draw[trans] (idle.east) -- node[above, align=center] {capture\_trigger} (wait.west);
+        \draw[trans] (wait.east) -- node[above, align=center] {delay == 6} (snap.west);
+        \draw[trans] (snap.south) -- node[right, near end] {Unconditional} (trans.east);
+        \draw[trans] (trans.west) -- node[left, align=center, near start] {serialize\_idx == 3} (idle.south);
+        
+        % Self loops
+        \draw[trans] (idle.north) .. controls (-1, 2) and (1, 2) .. node[above] {Compute Mode} (idle.north);
+        \draw[trans] (wait.north) .. controls (3, 2) and (5, 2) .. node[above] {Wait $2N-1$ Cycles} (wait.north);
+        \draw[trans] (trans.south) .. controls (3, -6) and (5, -6) .. node[below, align=center] {Shift Next\\Row} (trans.south);
+
+    \end{tikzpicture}
+    \caption{State Transition Diagram for the SPU V2 Streaming Engine.}
+    \label{fig:fsm}
+\end{figure}
+
+% --- Section 4.4 ---
+\section{Line-by-Line Code Breakdown: \texttt{spu\_v2\_fsm.sv}}
+
+\begin{lstlisting}[language=SystemVerilog, caption={FSM Ports and AXI Streams}, firstnumber=1]
+`timescale 1ns / 1ps
+
+module spu_v2_fsm #(
+    parameter DATA_WIDTH = 128,
+    parameter ARRAY_SIZE = 4
+)(
+    input  logic                    aclk,
+    input  logic                    aresetn,
+
+    // AXI-Stream Slave (Input)
+    input  logic [DATA_WIDTH-1:0]   s_axis_tdata,
+    input  logic                    s_axis_tvalid,
+    output logic                    s_axis_tready,
+    input  logic                    s_axis_tlast,
+
+    // AXI-Stream Master (Output)
+    output logic [DATA_WIDTH-1:0]   m_axis_tdata,
+    output logic                    m_axis_tvalid,
+    input  logic                    m_axis_tready,
+    output logic                    m_axis_tlast,
+    // ...
+);
+
+    localparam HALF_WIDTH  = DATA_WIDTH / 2;
+    localparam C_ELEM_W    = HALF_WIDTH / ARRAY_SIZE;
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 4-5:} \texttt{DATA\_WIDTH} is 128 bits. Since the AXI bus sends data and coefficients in the same beat, we need $4 \times 16\text{-bit data} + 4 \times 16\text{-bit coeffs} = 128\text{ bits}$.
+    \item \textbf{Line 11-14:} The Slave interface receives data from the CPU/DMA. Note the \texttt{tvalid}, \texttt{tready}, \texttt{tdata}, and \texttt{tlast} signals.
+    \item \textbf{Line 17-20:} The Master interface sends the final 32-bit accumulation matrix back to the CPU/DMA.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Unpacking the 128-bit Bus}, firstnumber=42]
+    assign s_axis_tready = ctrl_ip_enable;
+    assign core_enable   = s_axis_tvalid && ctrl_ip_enable;
+
+    genvar i;
+    generate
+        for (i = 0; i < ARRAY_SIZE; i++) begin : gen_unpack
+            assign core_data_in[i]  = s_axis_tdata[i * C_ELEM_W +: C_ELEM_W];
+            assign core_coeff_in[i] = s_axis_tdata[HALF_WIDTH + (i * C_ELEM_W) +: C_ELEM_W];
+        end
+    endgenerate
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 42-43:} We accept data (\texttt{tready = 1}) as long as the IP is enabled via the control register. We tell the systolic core to compute (\texttt{core\_enable}) whenever valid data arrives.
+    \item \textbf{Line 48-49:} We slice the 128-bit \texttt{s\_axis\_tdata} bus. The lower 64 bits are sliced into 16-bit chunks for \texttt{core\_data\_in}. The upper 64 bits are sliced for \texttt{core\_coeff\_in}.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={The Beat Counter}, firstnumber=56]
+    always_ff @(posedge aclk) begin
+        if (!aresetn || ctrl_soft_reset) begin
+            beat_counter_reg <= 32'd0;
+        end else if (s_axis_tvalid && s_axis_tready) begin
+            beat_counter_reg <= beat_counter_reg + 1;
+        end
+    end
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 59:} The counter increments \textit{only} on a successful AXI handshake (\texttt{tvalid \&\& tready}). This ensures we count actual data transfers, not just clock cycles.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={The FSM State Logic}, firstnumber=75]
+    typedef enum logic [1:0] {IDLE, WAIT_LATENCY, SNAPSHOT, TRANSMIT} state_t;
+    state_t current_state;
+    logic [2:0] serialize_idx;
+    logic [3:0] latency_delay_reg;
+
+    always_ff @(posedge aclk) begin
+        if (!aresetn || ctrl_soft_reset) begin
+            current_state <= IDLE;
+            serialize_idx <= '0;
+            m_axis_tvalid <= 1'b0;
+            latency_delay_reg <= '0;
+            // ... reset other signals ...
+        end else begin
+            case (current_state)
+                IDLE: begin
+                    latency_delay_reg <= '0;
+                    if (capture_trigger) begin
+                        current_state <= WAIT_LATENCY;
+                    end
+                end
+
+                WAIT_LATENCY: begin
+                    latency_delay_reg <= latency_delay_reg + 1;
+                    if (latency_delay_reg == (2 * ARRAY_SIZE - 2)) begin
+                        current_state <= SNAPSHOT;
+                    end
+                end
+
+                SNAPSHOT: begin
+                    // Flat vector slicing (compatible with Icarus Verilog)
+                    for (int r = 0; r < ARRAY_SIZE; r++)
+                        for (int c = 0; c < ARRAY_SIZE; c++)
+                            shadow_accum[r][c] <= accum_in[(r*ARRAY_SIZE + c)*ACCUM_W +: ACCUM_W];
+                    
+                    current_state <= TRANSMIT;
+                    m_axis_tvalid <= 1'b1;
+                end
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 75 (\texttt{typedef enum}):} We define named states for clarity, represented as a 2-bit binary number behind the scenes.
+    \item \textbf{Line 94-95:} If a trigger occurs (either reaching the block size or receiving \texttt{tlast}), we leave IDLE.
+    \item \textbf{Line 100-104:} In the \texttt{SNAPSHOT} state, we copy the entire 512-bit systolic grid into a \texttt{shadow\_accum} register in exactly one clock cycle. This allows the compute core to immediately start working on the next block of data while we take our time transmitting the old block over the AXI bus.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Data Serialization}, firstnumber=113]
+                TRANSMIT: begin
+                    if (m_axis_tready && m_axis_tvalid) begin
+                        if (serialize_idx == ARRAY_SIZE - 1) begin
+                            current_state <= IDLE;
+                            serialize_idx <= '0;
+                            m_axis_tvalid <= 1'b0;
+                            m_axis_tlast  <= 1'b0;
+                            status_done   <= 1'b1; 
+                        end else begin
+                            serialize_idx <= serialize_idx + 1;
+                            m_axis_tlast  <= (serialize_idx + 1 == ARRAY_SIZE - 1);
+                        end
+                    end
+                end
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 114-124:} We are outputting one row of the matrix at a time. Every time the Master (CPU/DMA) accepts a row (\texttt{tready \&\& tvalid}), we increment the \texttt{serialize\_idx}. If it reaches the final row (\texttt{ARRAY\_SIZE - 1}), we assert \texttt{tlast}, raise the \texttt{status\_done} flag (which triggers an interrupt), and return to \texttt{IDLE}.
+\end{itemize}
+
+% ============================================================
+% CHAPTER 5: The Control Plane and State Management
+% ============================================================
+\chapter{The Control Plane and State Management}
+
+% --- Section 5.1 ---
+\section{AXI4-Lite: CPU-to-Accelerator Communication}
+
+While AXI4-Stream is used for high-bandwidth physical data, the CPU still needs a way to control the accelerator—turning it on or off, setting the block size, or checking its status. 
+
+For this low-bandwidth control plane, we use \textbf{AXI4-Lite}. 
+Unlike AXI4-Stream, AXI4-Lite is \textit{Memory-Mapped}. This means the accelerator is assigned a physical base address in the CPU's memory map. When a C programmer writes \texttt{*(volatile uint32\_t*)(0x40000000) = 1;}, the CPU initiates an AXI4-Lite transaction to write the number 1 over the bus into the accelerator's register.
+
+AXI4-Lite uses 5 distinct channels for handshaking:
+\begin{enumerate}
+    \item \textbf{Write Address (AW):} The CPU sends the target memory address.
+    \item \textbf{Write Data (W):} The CPU sends the 32-bit data payload.
+    \item \textbf{Write Response (B):} The accelerator acknowledges the write (OKAY).
+    \item \textbf{Read Address (AR):} The CPU requests to read from an address.
+    \item \textbf{Read Data (R):} The accelerator sends the 32-bit data back.
+\end{enumerate}
+
+% --- Section 5.2 ---
+\section{The SPU V2 Register Map and Control Module}
+
+The \texttt{spu\_v2\_ctrl.sv} module acts as the AXI4-Lite slave. We defined the following Register Map:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|l|p{8cm}|}
+\hline
+\textbf{Offset Address} & \textbf{Name} & \textbf{Description} \\ \hline
+\texttt{0x00} & \texttt{CTRL} & Control Register. Bit 0: Enable IP, Bit 1: Soft Reset, Bit 2: Auto-Trigger Enable. \\ \hline
+\texttt{0x04} & \texttt{STATUS} & Status Register (Read-Only). Bit 0: IDLE, Bit 1: BUSY, Bit 2: DONE. \\ \hline
+\texttt{0x08} & \texttt{BLOCK\_SIZE} & Defines how many AXI-Stream beats constitute one full accumulation block. \\ \hline
+\texttt{0x0C} & \texttt{INTR\_EN} & Interrupt Enable. Bit 0: Enable IRQ on DONE. \\ \hline
+\texttt{0x10} & \texttt{INTR\_CLR} & Write 1 to Bit 0 to clear the pending hardware interrupt. \\ \hline
+\texttt{0x14} & \texttt{BEAT\_COUNT} & Hardware counter tracking total processed beats (Read-Only). \\ \hline
+\end{tabular}
+\caption{The SPU V2 Memory-Mapped Register Bank.}
+\end{table}
+
+\subsection*{Line-by-Line Code Breakdown: \texttt{spu\_v2\_ctrl.sv}}
+
+\begin{lstlisting}[language=SystemVerilog, caption={The Always-High AWREADY Strategy}, firstnumber=71]
+    // =========================================================================
+    // WRITE PATH: Always-high AWREADY and WREADY for simplest handshake.
+    // A write completes when BOTH awvalid and wvalid are high simultaneously.
+    // =========================================================================
+    assign s_axi_awready = 1'b1;
+    assign s_axi_wready  = 1'b1;
+    assign s_axi_bresp   = 2'b00; // Always OKAY
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 75-76:} Designing AXI-Lite slaves can be notoriously prone to deadlocks if the handshakes are misaligned. The safest, most robust technique for simple registers is to permanently tie \texttt{AWREADY} and \texttt{WREADY} high. This tells the CPU, "I am always instantly ready to accept addresses and data."
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Capturing Write Data}, firstnumber=85]
+    always_ff @(posedge aclk) begin
+        if (!aresetn) begin
+            do_write_pulse <= 1'b0;
+            wr_addr_lat    <= 8'h0;
+            wr_data_lat    <= 32'h0;
+        end else begin
+            do_write_pulse <= s_axi_awvalid && s_axi_wvalid;
+            wr_addr_lat    <= s_axi_awaddr;
+            wr_data_lat    <= s_axi_wdata;
+        end
+    end
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 92-94:} Because we tied the ready signals high, a transaction occurs exactly on the clock edge where the CPU asserts both \texttt{awvalid} and \texttt{wvalid}. We latch the address and the data into internal registers so we can process them on the next clock cycle.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Routing Data to Registers}, firstnumber=120]
+            // Write: fire one cycle after both valids are seen
+            if (do_write_pulse && !s_axi_bvalid) begin
+                s_axi_bvalid <= 1'b1;
+                case (wr_addr_lat)
+                    8'h00: reg_ctrl       <= wr_data_lat;
+                    8'h08: reg_block_size <= wr_data_lat;
+                    8'h0C: reg_intr_en    <= wr_data_lat;
+                    8'h10: if (wr_data_lat[0]) irq_pending <= 1'b0;
+                    default: ;
+                endcase
+            end
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 123 (\texttt{case}):} This is a hardware demultiplexer. Based on the latched \texttt{wr\_addr\_lat} (the memory offset), the hardware physically routes the 32-bit \texttt{wr\_data\_lat} payload into the correct physical D-flip-flop register.
+    \item \textbf{Line 127:} Notice that \texttt{0x10} (INTR\_CLR) does not map to a standard register. Instead, writing a '1' directly clears the \texttt{irq\_pending} flag.
+\end{itemize}
+
+% --- Section 5.3 ---
+\section{Hardware Interrupts and Top-Level Integration}
+
+Polling the \texttt{STATUS} register from software to see if the accelerator is done wastes CPU cycles. Instead, we use a \textbf{Hardware Interrupt Request (IRQ)}.
+When the FSM finishes serialization, it pulses \texttt{status\_done}. The control plane catches this, asserts the physical \texttt{irq} wire High, and physically interrupts the CPU core, prompting it to read the result.
+
+\subsection*{Line-by-Line Code Breakdown: \texttt{spu\_v2\_top.sv}}
+The Top module wires the Control, FSM, and Core together.
+
+\begin{lstlisting}[language=SystemVerilog, caption={Internal Wiring in Top Module}, firstnumber=93]
+    // Data path wires (fsm <-> core) - packed for Yosys compatibility
+    logic                                                        core_enable;
+    wire signed [ARRAY_SIZE-1:0][CORE_ELEM_WIDTH-1:0]           core_data_in;
+    wire signed [ARRAY_SIZE-1:0][CORE_ELEM_WIDTH-1:0]           core_coeff_in;
+    wire [ARRAY_SIZE*ARRAY_SIZE*(2*CORE_ELEM_WIDTH)-1:0] accum_out;
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 94-97:} These are the internal, invisible wires that connect the FSM block to the Systolic Core block. The FSM unpacks the AXI data and pushes it onto \texttt{core\_data\_in}. The core computes it and pushes the massive 512-bit result onto \texttt{accum\_out}, which the FSM reads back for serialization.
+\end{itemize}
+
+\begin{lstlisting}[language=SystemVerilog, caption={Instantiating the Systolic Core}, firstnumber=188]
+    spu_v2_systolic_core #(
+        .DATA_WIDTH (CORE_ELEM_WIDTH),
+        .ARRAY_SIZE (ARRAY_SIZE)
+    ) math_core (
+        .aclk       (aclk),
+        .aresetn    (aresetn),
+        .enable     (core_enable),
+        .data_in    (core_data_in),
+        .coeff_in   (core_coeff_in),
+        .accum_out  (accum_out)
+    );
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 188-198:} This is Module Instantiation. We are structurally declaring that a \texttt{spu\_v2\_systolic\_core} named \texttt{math\_core} exists, and we are soldering our internal wires to its physical ports.
+\end{itemize}
+
+% ============================================================
+% CHAPTER 6: Software Verification & Baseline Generation
+% ============================================================
+\chapter{Software Verification \& Baseline Generation}
+
+% --- Section 6.1 ---
+\section{The Role of the Python Baseline}
+
+Hardware design is notoriously difficult to debug. When a silicon accelerator produces a wrong number, it is nearly impossible to tell if the error is due to a misaligned clock cycle, an overflow in the accumulator, or a fundamental misunderstanding of the mathematics.
+
+To guarantee correctness, we write a \textbf{Golden Baseline} in software (Python). This software simulates the exact mathematical operations the hardware is supposed to perform. We then compare the output of our hardware simulation against the Python output. If they match perfectly, we can trust the silicon.
+
+\subsection*{Line-by-Line Code Breakdown: \texttt{spu\_v2\_data\_gen.py}}
+
+\begin{lstlisting}[language=Python, caption={Generating Noisy Sensor Data}, firstnumber=15]
+print("[INFO] Generating Noisy Sensor Data...")
+# 1000 samples at 1000Hz sample rate
+t = np.linspace(0, 1.0, 1000, endpoint=False) 
+# Pure signal (5Hz) + High-frequency noise (50Hz)
+clean_signal = 50 * np.sin(2 * np.pi * 5 * t)
+noise = 25 * np.sin(2 * np.pi * 50 * t)
+noisy_signal = clean_signal + noise
+
+# Quantize to 16-bit signed integers (Hardware Reality)
+hw_data = np.clip(np.round(noisy_signal), -32768, 32767).astype(np.int16)
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 17-21:} We simulate a real-world physical signal—a clean 5Hz wave corrupted by 50Hz noise. This is standard continuous floating-point math.
+    \item \textbf{Line 24:} The SPU V2 only understands 16-bit integers! Therefore, we must \textit{quantize} the floating-point signal into discrete integer values, clipping any overflow beyond the 16-bit signed limit (-32768 to 32767).
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption={Packing AXI4-Stream Hex Files}, firstnumber=78]
+print("[INFO] Packing 128-bit AXI4-Stream memory configurations...")
+
+# Helper function to convert 16-bit signed int to 4-char hex (Two's Complement)
+def to_hex16(val):
+    return f"{(int(val) & 0xFFFF):04X}"
+
+with open("axi_stream_input.hex", "w") as f:
+    # We simulate continuous streaming for the first 100 samples
+    for n in range(100):
+        # ... packing logic ...
+        d0 = to_hex16(hw_data[n])              # data_in[0] -> row 0
+        d1 = to_hex16(hw_data[n-1] if n > 0 else 0)  # data_in[1] -> row 1
+        
+        # 3. Combine into the 128-bit AXI beat (coeff upper, data lower)
+        axi_beat = f"{coeff_block}{data_block}"
+        f.write(f"{axi_beat}\n")
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 81-82:} To feed data into the Verilog testbench, we must format it as hexadecimal text strings. This function ensures proper Two's Complement formatting.
+    \item \textbf{Line 91-92:} We pack the history of the signal ($n, n-1, n-2$) simultaneously into the rows of the systolic array to perform spatial filtering.
+    \item \textbf{Line 108:} The AXI bus is 128 bits wide. We concatenate the 64 bits of coefficients and 64 bits of data into a single, massive hex string representing one clock cycle of transfer.
+\end{itemize}
+
+% ============================================================
+% CHAPTER 7: Physical Reality and Synthesis
+% ============================================================
+\chapter{Physical Reality and Synthesis}
+
+% --- Section 7.1 ---
+\section{What is Logic Synthesis?}
+
+Writing RTL (Register Transfer Level) code like SystemVerilog is not writing software. It is describing physical circuits. \textbf{Logic Synthesis} is the process of translating this human-readable RTL into a mathematically equivalent netlist of actual physical logic gates (AND, OR, NOT, Flip-Flops) that can be etched into silicon or programmed into an FPGA.
+
+For this project, we utilize \textbf{Yosys}, a powerful open-source synthesis suite.
+
+\subsection*{Line-by-Line Code Breakdown: \texttt{synth.ys}}
+
+\begin{lstlisting}[language=bash, caption={The Yosys Synthesis Script}, firstnumber=10]
+# --- Step 1: Read all RTL source files (SystemVerilog mode) ---
+read_verilog -sv spu_v2_systolic_core.sv
+read_verilog -sv spu_v2_fsm.sv
+read_verilog -sv spu_v2_ctrl.sv
+read_verilog -sv spu_v2_top.sv
+
+# --- Step 2: Elaborate and set top-level module ---
+hierarchy -check -top spu_v2_top
+
+# --- Step 3: Run generic synthesis flow ---
+synth -top spu_v2_top
+
+# --- Step 4: Flatten hierarchy for accurate cell counting ---
+flatten
+
+# --- Step 5: Final optimisation pass ---
+opt -purge
+
+# --- Step 6: Print comprehensive cell utilisation report ---
+stat -width
+\end{lstlisting}
+
+\begin{itemize}
+    \item \textbf{Line 11-14:} Instructs the tool to parse the source files specifically using the modern SystemVerilog standard.
+    \item \textbf{Line 17:} The tool maps out the connections between modules, ensuring \texttt{spu\_v2\_top} is the root of the tree.
+    \item \textbf{Line 21:} The core synthesis engine converts the RTL loops and assign statements into generic gate-level primitives.
+    \item \textbf{Line 24:} \texttt{flatten} destroys the module boundaries, creating one massive, single-level sea of gates. This allows the optimizer to perform cross-boundary simplifications and gives us an accurate total cell count.
+    \item \textbf{Line 31:} \texttt{stat} prints the final area utilization report, allowing us to see exactly how many flip-flops and lookup tables our math requires.
+\end{itemize}
+
+% ============================================================
+% CHAPTER 8: Viva Questions
+% ============================================================
+\chapter{Viva Questions (IIT Madras Defense)}
+
+The following 50 questions are designed to prepare the candidate for a rigorous defense of the SPU V2 architecture by academic professors or industry experts.
+
+\section*{Architecture and Systolic Arrays}
+\begin{enumerate}
+    \item Define the Von Neumann bottleneck. How does a systolic array directly address this limitation?
+    \item Explain the difference between temporal computation and spatial computation.
+    \item Why did you choose an Output-Stationary dataflow over Weight-Stationary?
+    \item What is the mathematical time complexity of your hardware versus a CPU calculating the same MAC matrix?
+    \item What happens to the throughput of your $4 \times 4$ array during the first 3 clock cycles? Explain pipeline latency.
+    \item If you scaled the \texttt{ARRAY\_SIZE} to $16 \times 16$, how would the maximum clock frequency be impacted due to wire routing?
+    \item How does your systolic grid handle matrix boundaries and padding for data that isn't a multiple of 4?
+    \item What is the critical path in a single MAC unit? How does this dictate your $f_{max}$?
+    \item Why is the accumulator 32 bits wide when the inputs are 16 bits wide?
+    \item Describe the flattening technique used for the 2D array and why it was necessary for synthesis compatibility.
+\end{enumerate}
+
+\section*{SystemVerilog RTL and Coding Practices}
+\begin{enumerate}
+    \setcounter{enumi}{10}
+    \item What is the difference between \texttt{logic} and \texttt{wire} in SystemVerilog?
+    \item Why must you use non-blocking assignments (\texttt{<=}) inside an \texttt{always\_ff} block? What happens if you use blocking (\texttt{=})?
+    \item What is the purpose of the \texttt{genvar} and \texttt{generate} block? Is it evaluated at compile-time or run-time?
+    \item How do you handle signed arithmetic in SystemVerilog, and what are the rules for bit-extension during signed multiplication?
+    \item Why do you provide a synchronous active-low reset (\texttt{aresetn}) instead of an asynchronous reset?
+    \item Explain how the \texttt{+:} syntax works for vector slicing.
+    \item What is the difference between a packed array and an unpacked array in SystemVerilog?
+    \item In the \texttt{spu\_v2\_ctrl} module, you use an always-high \texttt{AWREADY}. What are the safety implications of this design?
+    \item How are parameters passed from the Top module down to the Systolic Core?
+    \item What is a latch, and how did you ensure no unintended latches were inferred in your combinational logic?
+\end{enumerate}
+
+\section*{AXI Protocols and Interfaces}
+\begin{enumerate}
+    \setcounter{enumi}{20}
+    \item What is the fundamental difference between AXI4-Lite and AXI4-Stream?
+    \item Draw the timing diagram for an AXI4-Stream transfer where the slave stalls the master for 2 clock cycles.
+    \item Why doesn't AXI4-Stream have an address channel?
+    \item What is the role of the \texttt{TLAST} signal, and how does your FSM use it?
+    \item In AXI4-Lite, there are 5 channels. Name them and explain their distinct purposes.
+    \item Can AXI4-Lite read and write simultaneously? Why or why not?
+    \item What is the purpose of the \texttt{BRESP} and \texttt{RRESP} signals? What value do you drive them to?
+    \item How does your IP handle backpressure from a DMA that is not ready to receive the serialized output matrix?
+    \item If the CPU writes to a memory address not defined in your register map, what does your IP return on the read channel?
+    \item Why is standardizing on AXI crucial for commercial IP block integration?
+\end{enumerate}
+
+\section*{FSMs and Control Logic}
+\begin{enumerate}
+    \setcounter{enumi}{30}
+    \item Is your streaming engine a Moore machine or a Mealy machine? Justify your answer.
+    \item Explain the concept of the \texttt{SNAPSHOT} state and the shadow register. Why is this necessary?
+    \item What is data tearing, and how does your architecture prevent the CPU from reading a half-updated matrix?
+    \item Walk through the exact state transitions that occur when the \texttt{beat\_counter} equals the \texttt{ctrl\_block\_size}.
+    \item How is the hardware interrupt (\texttt{IRQ}) triggered, and how does software clear it?
+    \item Why use an interrupt instead of continuously polling the STATUS register?
+    \item What happens if the \texttt{ctrl\_soft\_reset} bit is toggled high while the FSM is in the TRANSMIT state?
+    \item How does the \texttt{serialize\_idx} track the serialization of the 2D matrix?
+    \item Can the systolic core continue calculating new data while the previous result is being transmitted? 
+    \item What is the purpose of the \texttt{auto\_trigger\_en} bit in the control register?
+\end{enumerate}
+
+\section*{Verification and Synthesis}
+\begin{enumerate}
+    \setcounter{enumi}{40}
+    \item Why is a software baseline necessary before writing RTL?
+    \item How does your Python script handle the simulation of fixed-point arithmetic?
+    \item Explain the indexing logic: \texttt{delay\_idx = n - (row + 1) - col}. Why does the row index require a +1 offset?
+    \item What does it mean to pack a hex file, and how does the Verilog \texttt{\$readmemh} function use it?
+    \item What is Logic Synthesis? What is the difference between RTL and a gate-level netlist?
+    \item What is the purpose of the \texttt{flatten} command in Yosys?
+    \item Based on your synthesis report, what percentage of your area is combinational logic versus sequential logic?
+    \item How would changing the \texttt{DATA\_WIDTH} from 16 to 32 exponentially increase the multiplier area?
+    \item What is Icarus Verilog, and what role does it play in your verification pipeline compared to Yosys?
+    \item If you were to tape-out this design to an ASIC, what additional physical design steps follow logic synthesis?
+\end{enumerate}
+
+% ============================================================
+\backmatter
+
+\chapter*{Glossary}
+\addcontentsline{toc}{chapter}{Glossary}
+\begin{description}
+    \item[MAC] Multiply-Accumulate --- the fundamental operation of digital signal processing and neural network inference.
+    \item[SPU] Simulation Processing Unit --- the custom hardware accelerator designed in this project.
+    \item[AXI] Advanced eXtensible Interface --- an ARM-defined bus protocol standard used in FPGA and ASIC design.
+    \item[FSM] Finite State Machine --- a computational model used to control hardware sequencing logic.
+    \item[PDE] Partial Differential Equation --- a mathematical equation involving functions of multiple variables and their partial derivatives.
+    \item[Von Neumann Bottleneck] The throughput limitation caused by the shared bus between CPU and memory in traditional architectures.
+    \item[Systolic Array] A pipeline-style hardware structure where data flows rhythmically through an array of processing elements.
+    \item[IRQ] Interrupt Request --- a signal used by hardware to notify the CPU that processing is complete.
+\end{description}
+
+% ============================================================
+\end{document}

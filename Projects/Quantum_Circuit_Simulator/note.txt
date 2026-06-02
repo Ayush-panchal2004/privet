@@ -1,0 +1,158 @@
+import tkinter as tk
+from tkinter import messagebox
+
+class QuantumCircuitSimulator:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Quantum Circuit Simulator")
+        self.root.attributes('-fullscreen', True)
+        self.root.configure(bg="#1e1e1e")
+
+        # Canvas for layout
+        self.circuit_canvas = tk.Canvas(root, bg="#1e1e1e", width=1300, height=400, highlightthickness=0)
+        self.circuit_canvas.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+        self.palette_canvas = tk.Canvas(root, bg="#2b2b2b", height=150, highlightthickness=0)
+        self.palette_canvas.pack(side=tk.LEFT, fill=tk.X)
+
+        self.state_canvas = tk.Canvas(root, bg="#1e1e1e", height=150, highlightthickness=0)
+        self.state_canvas.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+
+        # Quantum wires
+        self.qubit_lines = []
+        for i in range(2):
+            y = 100 + i * 100
+            line = self.circuit_canvas.create_line(50, y, 1200, y, width=2, fill="white")
+            label = self.circuit_canvas.create_text(20, y, text=f"q{i}", fill="white", font=("Courier", 16))
+            self.qubit_lines.append((line, y))
+
+        # Vertical time steps
+        self.column_lines = []
+        for i in range(20):
+            x = 100 + i * 60
+            line = self.circuit_canvas.create_line(x, 50, x, 300, fill="#444444", dash=(2, 4))
+            self.column_lines.append((x, i))
+
+        # Gate palette
+        self.gates = ["H", "X", "Z", "CNOT"]
+        self.gate_colors = {"H": "#61dafb", "X": "#ff5555", "Z": "#50fa7b", "CNOT": "#bd93f9"}
+        self.gate_items = {}
+
+        for i, gate in enumerate(self.gates):
+            x, y = 60 + i * 80, 75
+            rect = self.palette_canvas.create_rectangle(x-25, y-25, x+25, y+25, fill=self.gate_colors[gate])
+            text = self.palette_canvas.create_text(x, y, text=gate, font=("Arial", 14), fill="black")
+            self.gate_items[rect] = gate
+            self.gate_items[text] = gate
+
+        # Variables for drag-and-drop
+        self.dragging_gate = None
+        self.dragging_gate_widget = None
+
+        self.palette_canvas.bind("<Button-1>", self.start_drag)
+        self.palette_canvas.bind("<B1-Motion>", self.do_drag)
+        self.palette_canvas.bind("<ButtonRelease-1>", self.end_drag)
+
+        # Gate placements
+        self.gate_positions = []
+
+        # CNOT logic
+        self.waiting_for_cnot = False
+        self.cnot_info = {}  # {'column': int, 'item': canvas_id, 'control': ..., 'target': ...}
+
+        self.circuit_canvas.bind("<Button-1>", self.handle_click)
+
+    def start_drag(self, event):
+        gate = self.gate_items.get(self.palette_canvas.find_closest(event.x, event.y)[0])
+        if gate:
+            self.dragging_gate = gate
+            x, y = event.x, event.y
+            self.dragging_gate_widget = self.circuit_canvas.create_rectangle(
+                x-25, y-25, x+25, y+25, fill=self.gate_colors[gate]
+            )
+            self.dragging_gate_text = self.circuit_canvas.create_text(x, y, text=gate, font=("Arial", 14), fill="black")
+
+    def do_drag(self, event):
+        if self.dragging_gate_widget:
+            self.circuit_canvas.coords(
+                self.dragging_gate_widget,
+                event.x-25, event.y-25, event.x+25, event.y+25
+            )
+            self.circuit_canvas.coords(self.dragging_gate_text, event.x, event.y)
+
+    def end_drag(self, event):
+        if not self.dragging_gate_widget:
+            return
+
+        # Snap to closest wire (qubit)
+        y = event.y
+        closest_q = min(enumerate(self.qubit_lines), key=lambda q: abs(q[1][1] - y))
+        qubit_index, (_, qubit_y) = closest_q
+
+        # Snap to nearest column
+        x = event.x
+        closest_col = min(self.column_lines, key=lambda c: abs(c[0] - x))
+        column_x, column_index = closest_col
+
+        # Place gate
+        rect = self.circuit_canvas.coords(self.dragging_gate_widget)
+        self.circuit_canvas.coords(
+            self.dragging_gate_widget,
+            column_x - 25, qubit_y - 25, column_x + 25, qubit_y + 25
+        )
+        self.circuit_canvas.coords(self.dragging_gate_text, column_x, qubit_y)
+
+        self.gate_positions.append((self.dragging_gate, qubit_index, column_index))
+
+        # Special case: CNOT waits for two selections
+        if self.dragging_gate == "CNOT":
+            self.waiting_for_cnot = True
+            self.cnot_info = {
+                "column": column_index,
+                "item": self.dragging_gate_widget,
+                "text": self.dragging_gate_text,
+                "control": None,
+                "target": None
+            }
+            self.circuit_canvas.itemconfig(self.dragging_gate_text, text="C")
+            messagebox.showinfo("CNOT Gate", "Click control qubit, then target qubit.")
+        else:
+            self.waiting_for_cnot = False
+            self.cnot_info = {}
+
+        self.dragging_gate = None
+        self.dragging_gate_widget = None
+
+    def handle_click(self, event):
+        if not self.waiting_for_cnot:
+            return
+
+        y = event.y
+        clicked_q = min(enumerate(self.qubit_lines), key=lambda q: abs(q[1][1] - y))
+        qubit_index, (_, qubit_y) = clicked_q
+
+        if self.cnot_info["control"] is None:
+            self.cnot_info["control"] = qubit_index
+            self.circuit_canvas.itemconfig(self.cnot_info["text"], text="•")
+        elif self.cnot_info["target"] is None:
+            if qubit_index == self.cnot_info["control"]:
+                messagebox.showerror("Error", "Control and target must be different!")
+                return
+            self.cnot_info["target"] = qubit_index
+            column_index = self.cnot_info["column"]
+            column_x = self.column_lines[column_index][0]
+            target_y = self.qubit_lines[qubit_index][1]
+            self.circuit_canvas.itemconfig(self.cnot_info["text"], text="⊕")
+            self.circuit_canvas.create_line(
+                column_x, self.qubit_lines[self.cnot_info["control"]][1],
+                column_x, target_y,
+                width=2, fill="#bd93f9"
+            )
+            self.gate_positions.append(("CNOT", self.cnot_info["control"], self.cnot_info["target"], column_index))
+            self.waiting_for_cnot = False
+            self.cnot_info = {}
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = QuantumCircuitSimulator(root)
+    root.mainloop()

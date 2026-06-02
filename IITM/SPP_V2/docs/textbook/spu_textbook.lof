@@ -1,0 +1,16 @@
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces The Von Neumann Bottleneck: The physical separation of memory and compute throttles the evaluation of complex differential equations.}}{2}{figure.caption.5}%
+\contentsline {figure}{\numberline {1.2}{\ignorespaces Comparison of Temporal vs. Spatial execution architectures. Spatial architectures unroll software loops into physical hardware components.}}{3}{figure.caption.6}%
+\contentsline {figure}{\numberline {1.3}{\ignorespaces Hardware block diagram of a standard MAC unit. The feedback loop from the accumulator back into the adder is what allows the unit to keep a running total.}}{4}{figure.caption.7}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces The foundational routing of a $3 \times 3$ Systolic MAC Array. Data ($x$) flows left-to-right, while coefficients ($w$) flow top-to-bottom. Operations execute at the intersections.}}{6}{figure.caption.8}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Time-lapse of an Output-Stationary row. The accumulation ($y$) builds up inside the stationary physical nodes, while the data ($x$) and coefficients ($w$) shift through the pipeline on each clock edge.}}{7}{figure.caption.9}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Execution time comparison between temporal software execution and the SPU V2 spatial hardware pipeline. As data scales, the hardware advantage becomes massive due to $\mathcal {O}(1)$ steady-state matrix throughput.}}{9}{figure.caption.10}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Data flow routing through the Systolic Grid. The 32-bit accumulators ($y$) are stationary, while the 16-bit data and coefficients stream across the orthogonal pipelines.}}{11}{figure.caption.11}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces State Transition Diagram for the SPU V2 Streaming Engine.}}{17}{figure.caption.12}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

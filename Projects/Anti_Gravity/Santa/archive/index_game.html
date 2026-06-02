@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Tree Editor</title>
+    <script type="text/javascript" src="/poly-decomp.js"></script>
+    <script type="text/javascript" src="/matter-min.js"></script>
+    <style>
+    </style>
+</head>
+<body>
+
+<script type="text/javascript">
+
+
+var NUM_TREES = 46
+
+
+function shuffle(array) {
+  let currentIndex = array.length;
+
+  // While there remain elements to shuffle...
+  while (currentIndex != 0) {
+
+    // Pick a remaining element...
+    let randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+
+    // And swap it with the current element.
+    [array[currentIndex], array[randomIndex]] = [
+      array[randomIndex], array[currentIndex]];
+  }
+}
+
+
+// module aliases
+var Engine = Matter.Engine,
+    Render = Matter.Render,
+    Runner = Matter.Runner,
+    Bodies = Matter.Bodies,
+    Vertices = Matter.Vertices,
+    Composites = Matter.Composites,
+    Common = Matter.Common,
+    World = Matter.World,
+    Mouse = Matter.Mouse,
+    Constraint = Matter.Constraint,
+    MouseConstraint = Matter.MouseConstraint,
+    Composite = Matter.Composite;
+
+// create an engine
+var engine = Engine.create();
+
+const CategoryA = 0x0001; // e.g., Player
+const CategoryB = 0x0002; // e.g., Enemy
+const CategoryC = 0x0004; // e.g., Wall
+
+// create a renderer
+var render = Render.create({
+    element: document.body,
+    engine: engine,
+    options: {
+        width: 800,
+        height: 600,
+        wireframes: false
+    }
+});
+
+var ground = Bodies.rectangle(100, 402, 1000, 1, { 
+    isStatic: true,
+    render: {
+        fillStyle: "lime",
+    }
+});
+Matter.Body.rotate(ground, 45 * (Math.PI / 180))
+
+var ground2 = Bodies.rectangle(800, 300, 1000, 1, { 
+    isStatic: true,
+    render: {
+        fillStyle: "lime",
+    }
+});
+Matter.Body.rotate(ground2, 45 * (Math.PI / 180))
+
+var tree = Vertices.fromPath('0 800 125 500 62 500 200 250 100 250 350 0 75 0 75 -200 -75 -200 -75 0 -350 0 -100 250 -200 250 -62 500 -125 500')
+
+// 150px / squares + 330, 150px / squares + 230, 
+var num_squares = Math.ceil(Math.sqrt(NUM_TREES))
+var binWidth=150/num_squares
+var treeScale = 0.18/num_squares
+
+var treeBodies = []
+var circles = []
+var binis = Array.from({ length: num_squares*num_squares }, (_, i) => i)
+shuffle(binis)
+
+for(var i=0;i<NUM_TREES;i++) {
+    var xSquare = binis[i]%num_squares
+    var ySquare = Math.floor(binis[i]/num_squares)
+    
+
+    var treeBody = Bodies.fromVertices(330+20+xSquare*binWidth, 
+        230+20+ySquare*binWidth, Common.choose([tree]), {
+        render: {
+            fillStyle: "#f19648",
+            strokeStyle: "#f5d259",
+            lineWidth: 1
+        },
+        collisionFilter: {
+            category: CategoryA,
+            mask: CategoryA | CategoryC // Collides with A and C
+        }
+    }, true)
+
+    var offset = Matter.Vector.create(0, 0);
+    Matter.Body.setCentre(treeBody, offset, true);
+
+    treeBodies.push(treeBody)
+    Matter.Body.scale(treeBodies[i], treeScale, treeScale);
+
+    Matter.Body.rotate(treeBodies[i], Math.random() * 360 * (Math.PI / 180))
+}
+
+Composite.add(engine.world, treeBodies);
+Composite.add(engine.world, circles);
+
+
+for(var ti in treeBodies) {
+    tt = treeBodies[ti]
+}
+// 330, 480
+// 580, 230
+// 150px / squares + 330, 150px / squares + 230, 
+
+var world = engine.world
+
+const boxTop = Bodies.rectangle(400, 100, 800, 1, { 
+    isStatic: false,
+    render: { 
+        fillStyle: 'cyan',
+    },
+    inertia: Infinity,
+    collisionFilter: {
+        category: CategoryC,
+        mask: CategoryA
+    }
+
+});
+World.add(world, boxTop);
+
+const boxBottom = Bodies.rectangle(400, 500, 400, 1, { 
+    isStatic: true, // Make it static for simplicity in this example
+    render: { 
+        fillStyle: 'cyan',
+    },
+    inertia: Infinity,
+    collisionFilter: {
+        category: CategoryC,
+        mask: CategoryA
+    }    
+});
+World.add(world, boxBottom);
+
+const boxLeft = Bodies.rectangle(200, 300, 1, 800, { 
+    isStatic: false, // Make it static for simplicity in this example
+    render: { 
+        fillStyle: 'cyan',
+    },
+    inertia: Infinity,
+    collisionFilter: {
+        category: CategoryC,
+        mask: CategoryA
+    }
+});
+World.add(world, boxLeft);
+
+const boxRight = Bodies.rectangle(600, 300, 1, 400, { 
+    isStatic: true, // Make it static for simplicity in this example
+    render: { 
+        fillStyle: 'cyan',
+    },
+    inertia: Infinity,
+    collisionFilter: {
+        category: CategoryC,
+        mask: CategoryA
+    }
+});
+World.add(world, boxRight);
+
+
+var boxconstraint = Constraint.create({
+    bodyA: boxTop,
+    pointA: { x: 0, y: 0 }, // Center of bodyA
+    bodyB: boxLeft,
+    pointB: { x: 0, y: 0 }, // Center of bodyB
+    length: 0,
+    stiffness: 1 // High stiffness for a strong connection
+});
+
+World.add(world, [boxconstraint]);
+
+function smallPush() {
+    Matter.Body.applyForce(boxTop, boxTop.position, { x: 0, y: 0.01})
+    Matter.Body.applyForce(boxLeft, boxLeft.position, { x: 0.01, y: 0})
+}
+function bigPush() {
+    Matter.Body.applyForce(boxTop, boxTop.position, { x: 0, y: 0.04})
+    Matter.Body.applyForce(boxLeft, boxLeft.position, { x: 0.04, y: 0})
+}
+function pushOut() {
+    Matter.Body.applyForce(boxTop, boxTop.position, { x: 0, y: -0.02})
+    Matter.Body.applyForce(boxLeft, boxLeft.position, { x: -0.02, y: 0})
+}
+
+// engine.world.gravity.scale = 0.0001;
+engine.world.gravity.scale = 0;
+
+
+Composite.add(engine.world, [ground]);
+
+Render.run(render);
+var runner = Runner.create();
+Runner.run(runner, engine);
+
+function saveFile() {
+    var xMin = 100000
+    var xMax = -100000
+    var yMin = 100000
+    var yMax = -100000
+
+    var treeXYs = []
+
+    for(var ti in treeBodies) {
+
+        treeXYs.push([treeBodies[ti].position.x, treeBodies[ti].position.y, treeBodies[ti].angle])
+        // console.log("x,y", treeBodies[ti].position, " angle: ", treeBodies[ti].angle)
+        var _min_x = treeBodies[ti].bounds.min.x
+        var _min_y = treeBodies[ti].bounds.min.y
+        if(_min_x < xMin) {
+            xMin = _min_x
+        }
+        if(_min_y < yMin) {
+            yMin = _min_y
+        }
+
+        var _max_x = treeBodies[ti].bounds.max.x
+        var _max_y = treeBodies[ti].bounds.max.y
+        if(_max_x > xMax) {
+            xMax = _max_x
+        }
+        if(_max_y > yMax) {
+            yMax = _max_y
+        }
+    }
+
+    // console.log("x", xMin, xMax, " y", yMin, yMax)
+    var xdiff = xMax - xMin
+    var ydiff = yMax - yMin
+    // console.log("xdiff", xdiff, " ydiff", ydiff)
+    var xySize = Math.max(xdiff, ydiff) / treeScale /1000
+    // console.log("size", xySize, " score", xySize*xySize)
+    console.log("size", xySize)
+
+    let save_tree_values = []
+    for(xyi in treeXYs) {
+        var xya = treeXYs[xyi]
+        var xya_x = (xya[0]-xMin) / treeScale /1000
+        var xya_y = (xya[1]-yMin) / treeScale /1000
+        var xya_a = (xya[2] * (180 / Math.PI))
+
+        var rad = (xya_a%360) * (Math.PI / 180);
+        // Magic number that is the distance from the 0,0 of the polygon to the center of mass that matter.js uses
+        var hyp = 220.29871011541073/1000        
+        var move_right = Math.sin(rad) * hyp
+        var move_up = (hyp - Math.cos(rad) * hyp)
+
+        // console.log(xya_x+move_right,xya_y+move_up,xya_a)
+        save_tree_values.push({x: xya_x+move_right,y:xya_y+move_up,angle:xya_a})
+        // console.log(xya_x, xya_y, -xya_a-180)
+
+    }
+    saveChanges(save_tree_values)
+
+}
+
+
+function saveChanges(tree_vaules) {
+    const date = new Date();
+    const now = new Date();
+    const milliseconds = now.getTime();
+    const filename = NUM_TREES + "_"+milliseconds+".txt"
+    try {
+        fetch('/api/save_physics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename, trees: tree_vaules })
+        }).then(response => {
+            if (response.ok) {
+                console.log("saved")
+                // alert('Changes saved successfully!');
+            } else {
+                response.text().then(error => {
+                    alert(`Failed to save changes: ${error}`)
+                })
+            }            
+        })
+    } catch (error) {
+        console.error("Failed to save changes:", error);
+    }
+}
+
+
+</script>
+<br />
+<button onClick="smallPush()">Small push</button>
+<button onClick="bigPush()">Big push</button>
+<button onClick="pushOut()">Push out</button>
+<button onClick="saveFile()">Save</button>
+
+
+</body>
+</html>

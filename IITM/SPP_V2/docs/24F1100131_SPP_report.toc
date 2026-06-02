@@ -1,0 +1,38 @@
+\contentsline {section}{Abstract}{3}{Doc-Start}%
+\contentsline {section}{\numberline {1}Introduction}{4}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Motivation}{4}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Scope of the Project}{4}{subsection.1.2}%
+\contentsline {section}{\numberline {2}Problem Statement}{4}{section.2}%
+\contentsline {section}{\numberline {3}Goals and Objectives}{5}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Primary Goal}{5}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Specific Objectives}{5}{subsection.3.2}%
+\contentsline {section}{\numberline {4}Methodology}{5}{section.4}%
+\contentsline {subsection}{\numberline {4.1}System Overview}{5}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Signal Processing Techniques Used}{6}{subsection.4.2}%
+\contentsline {subsubsection}{\numberline {4.2.1}Multiply-Accumulate (MAC) Arrays}{6}{subsubsection.4.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2}Systolic Data Flow}{6}{subsubsection.4.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.3}Shadow Register (Atomic Snapshot)}{6}{subsubsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.3}Theoretical Background}{6}{subsection.4.3}%
+\contentsline {section}{\numberline {5}Implementation Details}{7}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Tools and Technologies}{7}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}System Architecture}{7}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}AXI4-Lite Register Map}{8}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Key Algorithms}{8}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}User Interface / Programming Model}{8}{subsection.5.5}%
+\contentsline {section}{\numberline {6}Problems Faced and Solutions}{9}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Problem 1: Icarus Verilog Multidimensional Array Port Bug}{9}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Problem 2: Data Tearing on Live Accumulator Readout}{9}{subsection.6.2}%
+\contentsline {section}{\numberline {7}Results and Discussion}{9}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Experimental Setup}{9}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Quantitative Results}{9}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Qualitative Results}{10}{subsection.7.3}%
+\contentsline {subsection}{\numberline {7.4}Discussion}{10}{subsection.7.4}%
+\contentsline {section}{\numberline {8}Conclusions}{11}{section.8}%
+\contentsline {subsection}{\numberline {8.1}Summary of Contributions}{11}{subsection.8.1}%
+\contentsline {subsection}{\numberline {8.2}Limitations}{11}{subsection.8.2}%
+\contentsline {subsection}{\numberline {8.3}Future Work}{11}{subsection.8.3}%
+\contentsline {section}{\numberline {9}Individual Contribution}{11}{section.9}%
+\contentsline {section}{\numberline {10}Annexure}{11}{section.10}%
+\contentsline {subsection}{\numberline {10.1}Source Code}{11}{subsection.10.1}%
+\contentsline {subsection}{\numberline {10.2}Live Deployment}{12}{subsection.10.2}%
+\contentsline {subsection}{\numberline {10.3}Project Deliverables \& Demo}{12}{subsection.10.3}%

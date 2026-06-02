@@ -1,0 +1,44 @@
+\documentclass[tikz, border=10pt]{standalone}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily,
+    >=Stealth,
+    box/.style={draw, thick, minimum width=4.5cm, minimum height=6cm, fill=blue!5, rounded corners=2pt, align=center},
+    bus/.style={draw, -{Latex[length=3mm, width=3mm]}, line width=1.5pt},
+    bidibus/.style={draw, {Latex[length=3mm, width=3mm]}-{Latex[length=3mm, width=3mm]}, line width=1.5pt},
+    signal/.style={draw, -Latex, thick}
+]
+
+    % Main Hardware Coprocessor Block
+    \node[box] (spu) {\textbf{Hardware Coprocessor}\\ \textbf{IP Core}\\ \vspace{0.5cm} \\ (Systolic Processing Unit)};
+
+    % ----------------- LEFT SIDE (Inputs) -----------------
+    % AXI4-Stream Slave
+    \coordinate (axis_s) at ($(spu.south west)!0.8!(spu.north west)$);
+    \draw[bus] ([xshift=-4.5cm]axis_s) -- node[above] {AXI4-Stream Slave} node[below] {\texttt{s\_axis\_tdata} [127:0]} (axis_s);
+
+    % Clock and Reset
+    \coordinate (clk) at ($(spu.south west)!0.25!(spu.north west)$);
+    \draw[signal] ([xshift=-4.5cm]clk) -- node[above] {\texttt{aclk}} (clk);
+    
+    \coordinate (rst) at ($(spu.south west)!0.1!(spu.north west)$);
+    \draw[signal] ([xshift=-4.5cm]rst) -- node[above] {\texttt{aresetn}} (rst);
+
+    % ----------------- RIGHT SIDE (Outputs) -----------------
+    % AXI4-Stream Master
+    \coordinate (axis_m) at ($(spu.south east)!0.8!(spu.north east)$);
+    \draw[bus] (axis_m) -- node[above] {AXI4-Stream Master} node[below] {\texttt{m\_axis\_tdata} [127:0]} ([xshift=4.5cm]axis_m);
+
+    % IRQ
+    \coordinate (irq) at ($(spu.south east)!0.25!(spu.north east)$);
+    \draw[signal] (irq) -- node[above] {\texttt{irq} (Interrupt)} ([xshift=4.5cm]irq);
+
+    % ----------------- BOTTOM SIDE (Control) -----------------
+    % AXI4-Lite
+    \coordinate (axil) at ($(spu.south west)!0.5!(spu.south east)$);
+    \draw[bidibus] ([yshift=-2.5cm]axil) -- node[left, align=right] {AXI4-Lite Slave\\32-bit Control Bus} (axil);
+
+\end{tikzpicture}
+\end{document}

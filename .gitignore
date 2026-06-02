@@ -1,0 +1,36 @@
+# System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Virtual Environments & Caches
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+
+# Massive Binaries / Logs
+*.exe
+*.dll
+*.so
+*.dylib
+*.mp4
+*.vcd
+*.vvp
+*.log
+*.h5
+*.zip
+
+# Ignore large MATLAB cached components just in case
+MATLAB/appdata/components/
+ 
+# Books and Documents
+*.pdf
+*.epub
+*.mobi
+ 
+MATLAB/

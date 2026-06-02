@@ -1,0 +1,30 @@
+\contentsline {chapter}{Preface}{i}{chapter*.1}%
+\contentsline {chapter}{\numberline {1}The Physics-to-Silicon Bottleneck}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}The Von Neumann Limitation in Physical Simulations}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Temporal vs. Spatial Computation}{2}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Introduction to the Multiply-Accumulate (MAC) Operation}{3}{section.1.3}%
+\contentsline {chapter}{\numberline {2}Systolic Architectures}{5}{chapter.2}%
+\contentsline {section}{\numberline {2.1}The Anatomy of a 2D MAC Grid}{5}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Output-Stationary Data Flow}{6}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Mathematical Proof of Hardware Speedup}{7}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Mapping FIR and IIR Filters to the Systolic Grid}{9}{section.2.4}%
+\contentsline {chapter}{\numberline {3}The SPU V2 Datapath}{10}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Module Breakdown and SystemVerilog Parameters}{10}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Detailed Data Flow in the Hardware Grid}{10}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Bypassing the 2D Array Elaboration Bug (The Flattening Technique)}{11}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Line-by-Line Code Breakdown: \texttt {spu\_v2\_systolic\_core.sv}}{12}{section.3.4}%
+\contentsline {chapter}{\numberline {4}High-Bandwidth Interfaces (The Conveyor Belt)}{16}{chapter.4}%
+\contentsline {section}{\numberline {4.1}The Need for Standardized Bus Protocols}{16}{section.4.1}%
+\contentsline {section}{\numberline {4.2}AXI4-Stream: Theory and Implementation}{16}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Finite State Machines (FSMs)}{17}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Line-by-Line Code Breakdown: \texttt {spu\_v2\_fsm.sv}}{17}{section.4.4}%
+\contentsline {chapter}{\numberline {5}The Control Plane and State Management}{22}{chapter.5}%
+\contentsline {section}{\numberline {5.1}AXI4-Lite: CPU-to-Accelerator Communication}{22}{section.5.1}%
+\contentsline {section}{\numberline {5.2}The SPU V2 Register Map and Control Module}{22}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Hardware Interrupts and Top-Level Integration}{24}{section.5.3}%
+\contentsline {chapter}{\numberline {6}Software Verification \& Baseline Generation}{26}{chapter.6}%
+\contentsline {section}{\numberline {6.1}The Role of the Python Baseline}{26}{section.6.1}%
+\contentsline {chapter}{\numberline {7}Physical Reality and Synthesis}{28}{chapter.7}%
+\contentsline {section}{\numberline {7.1}What is Logic Synthesis?}{28}{section.7.1}%
+\contentsline {chapter}{\numberline {8}Viva Questions (IIT Madras Defense)}{30}{chapter.8}%
+\contentsline {chapter}{Glossary}{34}{chapter*.14}%

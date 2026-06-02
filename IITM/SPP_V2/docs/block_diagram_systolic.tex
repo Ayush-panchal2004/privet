@@ -1,0 +1,57 @@
+\documentclass[tikz, border=10pt]{standalone}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily,
+    >=Stealth,
+    mac/.style={draw, thick, minimum size=1.6cm, fill=orange!10, align=center, rounded corners=2pt},
+    dpath/.style={draw, ->, thick, blue!80!black},
+    cpath/.style={draw, ->, thick, red!80!black}
+]
+
+    % Draw the 4x4 grid of MAC nodes
+    \foreach \row in {0,1,2,3} {
+        \foreach \col in {0,1,2,3} {
+            \node[mac] (mac_\row_\col) at (\col*2.5, -\row*2.5) {\textbf{MAC}\\\small{[\row][\col]}};
+        }
+    }
+
+    % Draw horizontal data paths (Blue)
+    \foreach \row in {0,1,2,3} {
+        % Input to first column
+        \draw[dpath] ($(mac_\row_0.west)+(-1.5, 0.2)$) node[left, text=black] {\texttt{data[\row]}} -- ($(mac_\row_0.west)+(0, 0.2)$);
+        % Connections between columns
+        \foreach \col in {0,1,2} {
+            \pgfmathtruncatemacro{\nextcol}{\col+1}
+            \draw[dpath] ($(mac_\row_\col.east)+(0, 0.2)$) -- ($(mac_\row_\nextcol.west)+(0, 0.2)$);
+        }
+        % Output from last column
+        \draw[dpath] ($(mac_\row_3.east)+(0, 0.2)$) -- ++(1,0);
+    }
+
+    % Draw vertical coefficient paths (Red)
+    \foreach \col in {0,1,2,3} {
+        % Input to first row
+        \draw[cpath] ($(mac_0_\col.north)+(-0.2, 1.5)$) node[above, text=black] {\texttt{coeff[\col]}} -- ($(mac_0_\col.north)+(-0.2, 0)$);
+        % Connections between rows
+        \foreach \row in {0,1,2} {
+            \pgfmathtruncatemacro{\nextrow}{\row+1}
+            \draw[cpath] ($(mac_\row_\col.south)+(-0.2, 0)$) -- ($(mac_\nextrow_\col.north)+(-0.2, 0)$);
+        }
+        % Output from last row
+        \draw[cpath] ($(mac_3_\col.south)+(-0.2, 0)$) -- ++(0,-1.5);
+    }
+
+    % Architecture Label / Legend
+    \node[draw, dashed, fill=gray!5, anchor=south west, align=left, rounded corners=2pt] at (7, 1.5) {
+        \textbf{Output-Stationary Architecture}\\
+        \vspace{0.1cm}\\
+        $\bullet$ \textcolor{blue!80!black}{\textbf{Blue:}} \texttt{data\_pipe} flows Left $\rightarrow$ Right\\
+        $\bullet$ \textcolor{red!80!black}{\textbf{Red:}} \texttt{coeff\_pipe} flows Top $\rightarrow$ Down\\
+        $\bullet$ \textbf{Accumulators:} Remain stationary inside MAC\\
+        $\bullet$ \textbf{Equation:} $Accum = Accum + (Data \times Coeff)$
+    };
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PersonaLearn - Adaptive AI Tutor</title>
+    <style>
+        /* --- CSS VARIABLES & THEME --- */
+        :root {
+            --bg-dark: #0d1117;
+            --bg-panel: #161b22;
+            --text-primary: #c9d1d9;
+            --text-secondary: #8b949e;
+            --accent-cyan: #58a6ff;
+            /* Code */
+            --accent-green: #238636;
+            /* Success */
+            --accent-purple: #8957e5;
+            /* AI Thinking */
+            --border-color: #30363d;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: 'Fira Code', 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- LAYOUT CONTAINER --- */
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- LEFT SIDE: CHAT LAB --- */
+        .chat-lab {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-dark);
+            border-right: 1px solid var(--border-color);
+            transition: flex 0.5s ease-in-out, width 0.5s ease-in-out;
+            z-index: 10;
+            height: 100%;
+        }
+
+        .chat-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(13, 17, 23, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-header h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Scrollbar Styling */
+        .chat-history::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-history::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        .chat-history::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 10px 16px;
+            border-radius: 12px;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--accent-purple);
+            color: #fff;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 2px;
+        }
+
+        .chat-input-area {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-dark);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            background: var(--bg-panel);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            outline: none;
+            padding: 0 8px;
+        }
+
+        button.send-btn {
+            background: var(--accent-green);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        button.send-btn:hover {
+            background: #2ea043;
+        }
+
+        /* --- RIGHT SIDE: DYNAMIC LAB --- */
+        .dynamic-lab {
+            width: 0;
+            /* Hidden by default */
+            flex: 0;
+            background: var(--bg-panel);
+            overflow: hidden;
+            transition: flex 0.5s ease-in-out, width 0.5s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .lab-header {
+            padding: 1rem;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .lab-title {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .lab-content {
+            flex: 1;
+            padding: 1.5rem;
+            overflow: auto;
+            display: none;
+            /* Hidden until active */
+        }
+
+        .lab-content.active {
+            display: block;
+        }
+
+        /* Code Editor Styling */
+        .code-editor {
+            background: #0d1117;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            color: #e6edf3;
+            white-space: pre-wrap;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .run-btn {
+            margin-top: 10px;
+            background: var(--accent-cyan);
+            color: #0d1117;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            float: right;
+        }
+
+        /* Visual Canvas Styling */
+        .visual-canvas {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            background: #0d1117;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .placeholder-visual {
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        /* --- STATE CLASSES --- */
+        /* State A: Conversation (Default) -> Chat: 100%, Lab: 0% */
+        /* Already defined by default CSS */
+
+        /* State B & C: Split -> Chat: 40%, Lab: 60% */
+        body.split-mode .chat-lab {
+            flex: 0.4;
+        }
+
+        body.split-mode .dynamic-lab {
+            flex: 0.6;
+            width: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- LEFT: Chat Lab -->
+        <div class="chat-lab">
+            <div class="chat-header">
+                <span>🤖</span>
+                <h1>PersonaLearn</h1>
+            </div>
+            <div class="chat-history" id="chatHistory">
+                <div class="message ai">
+                    Hello! I'm PersonaLearn. I adapt to your learning style. <br>
+                    Try asking me to <b>write code</b> or <b>show a diagram</b>!
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <div class="input-wrapper">
+                    <input type="text" id="userInput" placeholder="Type your question..." autocomplete="off">
+                    <button class="send-btn" onclick="handleUserSubmit()">Send</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Dynamic Lab -->
+        <div class="dynamic-lab" id="dynamicLab">
+            <div class="lab-header">
+                <span class="lab-title" id="labTitle">Lab Inactive</span>
+                <button class="close-lab" onclick="resetState()"
+                    style="background:none;border:none;color:var(--text-secondary);cursor:pointer;">✕</button>
+            </div>
+
+            <!-- Code Mode Content -->
+            <div class="lab-content" id="codeContent">
+                <div class="code-editor" id="codeEditor">// Waiting for code...</div>
+                <button class="run-btn">Run Code ▶</button>
+            </div>
+
+            <!-- Visual Mode Content -->
+            <div class="lab-content" id="visualContent">
+                <div class="visual-canvas" id="visualCanvas">
+                    <div class="placeholder-visual">Waiting for visualization...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatHistory = document.getElementById('chatHistory');
+        const userInput = document.getElementById('userInput');
+        const dynamicLab = document.getElementById('dynamicLab');
+        const labTitle = document.getElementById('labTitle');
+        const codeContent = document.getElementById('codeContent');
+        const visualContent = document.getElementById('visualContent');
+        const codeEditor = document.getElementById('codeEditor');
+        const visualCanvas = document.getElementById('visualCanvas');
+
+        // --- STATE MANAGEMENT ---
+        function setSplitState(mode, title) {
+            document.body.classList.add('split-mode');
+            labTitle.innerText = title;
+
+            // Hide all contents first
+            codeContent.classList.remove('active');
+            visualContent.classList.remove('active');
+
+            if (mode === 'CODE') {
+                codeContent.classList.add('active');
+            } else if (mode === 'VISUAL') {
+                visualContent.classList.add('active');
+            }
+        }
+
+        function resetState() {
+            document.body.classList.remove('split-mode');
+            labTitle.innerText = "Lab Inactive";
+            setTimeout(() => {
+                codeContent.classList.remove('active');
+                visualContent.classList.remove('active');
+            }, 500); // Wait for transition
+        }
+
+        // --- CHAT LOGIC ---
+        function addMessage(text, sender) {
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('message', sender);
+            msgDiv.innerHTML = text; // Allow HTML for formatting
+            chatHistory.appendChild(msgDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        function handleUserSubmit() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            userInput.value = '';
+
+            // Send to Python Backend
+            // Show "Thinking..." state
+            const thinkingId = 'thinking-' + Date.now();
+            addMessage('<span class="thinking-dots" id="current-thinking">AI is thinking...</span>', 'ai');
+
+            console.log("User sent: " + text);
+        }
+
+        // --- MAGIC SIGNALS DETECTOR ---
+        // This function is called by Python via display(Javascript(...))
+        function processIncomingMessage(rawText) {
+            // Remove thinking indicator if it exists
+            const thinking = document.getElementById('current-thinking');
+            if (thinking) thinking.parentElement.remove();
+
+            let displayText = rawText;
+
+            // DETECT CODE BLOCK: ```python ... ```
+            const codeRegex = /```python([\s\S]*?)```/;
+            const codeMatch = rawText.match(codeRegex);
+
+            if (codeMatch) {
+                const code = codeMatch[1].trim();
+                displayText = rawText.replace(codeRegex, '<i>(Code sent to Lab)</i>');
+
+                // Trigger State B: Code Lab
+                setSplitState('CODE', 'Code Lab');
+                typeWriterEffect(code, codeEditor);
+            }
+
+            // DETECT IMAGE SIGNAL: IMAGE_GENERATED: ...
+            const imgRegex = /IMAGE_GENERATED:\s*(.*)/;
+            const imgMatch = rawText.match(imgRegex);
+
+            if (imgMatch) {
+                const imgData = imgMatch[1].trim();
+                displayText = rawText.replace(imgRegex, '<i>(Visual sent to Lab)</i>');
+
+                // Trigger State C: Visual Lab
+                setSplitState('VISUAL', 'Visual Lab');
+                renderVisual(imgData);
+            }
+
+            addMessage(displayText, 'ai');
+        }
+
+        // --- UTILS ---
+        function typeWriterEffect(text, element) {
+            element.innerText = '';
+            let i = 0;
+            const speed = 10; // ms per char
+            function type() {
+                if (i < text.length) {
+                    element.innerText += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function renderVisual(data) {
+            // Enhanced Placeholder with SVG
+            visualCanvas.innerHTML = `
+                <div style="text-align:center; color:var(--accent-cyan); animation: fadeIn 0.5s;">
+                    <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:1rem;">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <h3 style="margin-bottom:0.5rem; font-family:var(--font-mono);">VISUAL GENERATED</h3>
+                    <p style="color:var(--text-secondary); font-size:0.9rem;">${data}</p>
+                    <div style="margin-top:1rem; padding:8px 16px; background:rgba(88, 166, 255, 0.1); border-radius:4px; display:inline-block; font-size:0.8rem;">
+                        Interactive Plotly Chart Loaded
+                    </div>
+                </div>`;
+        }
+
+        // Allow 'Enter' key to send
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleUserSubmit();
+        });
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,88 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {chapter}{Preface}{i}{chapter*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {1}The Physics-to-Silicon Bottleneck}{1}{chapter.1}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {section}{\numberline {1.1}The Von Neumann Limitation in Physical Simulations}{1}{section.1.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1.1}{\ignorespaces The Von Neumann Bottleneck: The physical separation of memory and compute throttles the evaluation of complex differential equations.}}{2}{figure.caption.5}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:von_neumann}{{1.1}{2}{The Von Neumann Bottleneck: The physical separation of memory and compute throttles the evaluation of complex differential equations}{figure.caption.5}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {1.2}Temporal vs. Spatial Computation}{2}{section.1.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1.2}{\ignorespaces Comparison of Temporal vs. Spatial execution architectures. Spatial architectures unroll software loops into physical hardware components.}}{3}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:temporal_vs_spatial}{{1.2}{3}{Comparison of Temporal vs. Spatial execution architectures. Spatial architectures unroll software loops into physical hardware components}{figure.caption.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {1.3}Introduction to the Multiply-Accumulate (MAC) Operation}{3}{section.1.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1.3}{\ignorespaces Hardware block diagram of a standard MAC unit. The feedback loop from the accumulator back into the adder is what allows the unit to keep a running total.}}{4}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:mac_unit}{{1.3}{4}{Hardware block diagram of a standard MAC unit. The feedback loop from the accumulator back into the adder is what allows the unit to keep a running total}{figure.caption.7}{}}
+\@writefile{toc}{\contentsline {chapter}{\numberline {2}Systolic Architectures}{5}{chapter.2}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {section}{\numberline {2.1}The Anatomy of a 2D MAC Grid}{5}{section.2.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2.1}{\ignorespaces The foundational routing of a $3 \times 3$ Systolic MAC Array. Data ($x$) flows left-to-right, while coefficients ($w$) flow top-to-bottom. Operations execute at the intersections.}}{6}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:systolic_anatomy}{{2.1}{6}{The foundational routing of a $3 \times 3$ Systolic MAC Array. Data ($x$) flows left-to-right, while coefficients ($w$) flow top-to-bottom. Operations execute at the intersections}{figure.caption.8}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.2}Output-Stationary Data Flow}{6}{section.2.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2.2}{\ignorespaces Time-lapse of an Output-Stationary row. The accumulation ($y$) builds up inside the stationary physical nodes, while the data ($x$) and coefficients ($w$) shift through the pipeline on each clock edge.}}{7}{figure.caption.9}\protected@file@percent }
+\newlabel{fig:output_stationary}{{2.2}{7}{Time-lapse of an Output-Stationary row. The accumulation ($y$) builds up inside the stationary physical nodes, while the data ($x$) and coefficients ($w$) shift through the pipeline on each clock edge}{figure.caption.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.3}Mathematical Proof of Hardware Speedup}{7}{section.2.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2.3}{\ignorespaces Execution time comparison between temporal software execution and the SPU V2 spatial hardware pipeline. As data scales, the hardware advantage becomes massive due to $\mathcal  {O}(1)$ steady-state matrix throughput.}}{9}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:speedup_graph}{{2.3}{9}{Execution time comparison between temporal software execution and the SPU V2 spatial hardware pipeline. As data scales, the hardware advantage becomes massive due to $\mathcal {O}(1)$ steady-state matrix throughput}{figure.caption.10}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2.4}Mapping FIR and IIR Filters to the Systolic Grid}{9}{section.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {3}The SPU V2 Datapath}{10}{chapter.3}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {section}{\numberline {3.1}Module Breakdown and SystemVerilog Parameters}{10}{section.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3.2}Detailed Data Flow in the Hardware Grid}{10}{section.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3.1}{\ignorespaces Data flow routing through the Systolic Grid. The 32-bit accumulators ($y$) are stationary, while the 16-bit data and coefficients stream across the orthogonal pipelines.}}{11}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:data_flow}{{3.1}{11}{Data flow routing through the Systolic Grid. The 32-bit accumulators ($y$) are stationary, while the 16-bit data and coefficients stream across the orthogonal pipelines}{figure.caption.11}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3.3}Bypassing the 2D Array Elaboration Bug (The Flattening Technique)}{11}{section.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3.4}Line-by-Line Code Breakdown: \texttt  {spu\_v2\_systolic\_core.sv}}{12}{section.3.4}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3.1}{\ignorespaces Module Declaration and Ports}}{12}{lstlisting.3.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3.2}{\ignorespaces Internal Storage Arrays}}{13}{lstlisting.3.2}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3.3}{\ignorespaces Hardware Generation Loop}}{13}{lstlisting.3.3}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3.4}{\ignorespaces MAC Node Connections}}{13}{lstlisting.3.4}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3.5}{\ignorespaces The Clocked MAC Operation}}{14}{lstlisting.3.5}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3.6}{\ignorespaces Vector Flattening}}{15}{lstlisting.3.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {4}High-Bandwidth Interfaces (The Conveyor Belt)}{16}{chapter.4}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {section}{\numberline {4.1}The Need for Standardized Bus Protocols}{16}{section.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4.2}AXI4-Stream: Theory and Implementation}{16}{section.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4.3}Finite State Machines (FSMs)}{17}{section.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4.1}{\ignorespaces State Transition Diagram for the SPU V2 Streaming Engine.}}{17}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:fsm}{{4.1}{17}{State Transition Diagram for the SPU V2 Streaming Engine}{figure.caption.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4.4}Line-by-Line Code Breakdown: \texttt  {spu\_v2\_fsm.sv}}{17}{section.4.4}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4.1}{\ignorespaces FSM Ports and AXI Streams}}{17}{lstlisting.4.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4.2}{\ignorespaces Unpacking the 128-bit Bus}}{18}{lstlisting.4.2}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4.3}{\ignorespaces The Beat Counter}}{19}{lstlisting.4.3}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4.4}{\ignorespaces The FSM State Logic}}{19}{lstlisting.4.4}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4.5}{\ignorespaces Data Serialization}}{21}{lstlisting.4.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {5}The Control Plane and State Management}{22}{chapter.5}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {section}{\numberline {5.1}AXI4-Lite: CPU-to-Accelerator Communication}{22}{section.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.2}The SPU V2 Register Map and Control Module}{22}{section.5.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5.1}{\ignorespaces The SPU V2 Memory-Mapped Register Bank.}}{23}{table.caption.13}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.1}{\ignorespaces The Always-High AWREADY Strategy}}{23}{lstlisting.5.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.2}{\ignorespaces Capturing Write Data}}{23}{lstlisting.5.2}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.3}{\ignorespaces Routing Data to Registers}}{24}{lstlisting.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5.3}Hardware Interrupts and Top-Level Integration}{24}{section.5.3}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.4}{\ignorespaces Internal Wiring in Top Module}}{25}{lstlisting.5.4}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5.5}{\ignorespaces Instantiating the Systolic Core}}{25}{lstlisting.5.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {6}Software Verification \& Baseline Generation}{26}{chapter.6}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {section}{\numberline {6.1}The Role of the Python Baseline}{26}{section.6.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {6.1}{\ignorespaces Generating Noisy Sensor Data}}{26}{lstlisting.6.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {6.2}{\ignorespaces Packing AXI4-Stream Hex Files}}{27}{lstlisting.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {7}Physical Reality and Synthesis}{28}{chapter.7}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {section}{\numberline {7.1}What is Logic Synthesis?}{28}{section.7.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {7.1}{\ignorespaces The Yosys Synthesis Script}}{28}{lstlisting.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {chapter}{\numberline {8}Viva Questions (IIT Madras Defense)}{30}{chapter.8}\protected@file@percent }
+\@writefile{lof}{\addvspace {10\p@ }}
+\@writefile{lot}{\addvspace {10\p@ }}
+\@writefile{toc}{\contentsline {chapter}{Glossary}{34}{chapter*.14}\protected@file@percent }
+\gdef \@abspage@last{40}

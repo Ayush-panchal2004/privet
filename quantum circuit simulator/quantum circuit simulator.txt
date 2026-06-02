@@ -1,0 +1,140 @@
+import numpy as np
+import tkinter as tk
+from tkinter import ttk
+import matplotlib.pyplot as plt
+
+# Gate Matrices
+I = np.array([[1, 0],
+              [0, 1]])
+ 
+X = np.array([[0, 1],
+              [1, 0]])
+
+Z = np.array([[1, 0],
+              [0, -1]])
+
+H = (1/np.sqrt(2)) * np.array([[1, 1],
+                               [1, -1]])
+
+CNOT = np.array([[1, 0, 0, 0],
+                 [0, 1, 0, 0],
+                 [0, 0, 0, 1],
+                 [0, 0, 1, 0]])
+
+# Dictionary for gate lookup
+single_qubit_gates = {
+    'I': I,
+    'X': X,
+    'Z': Z,
+    'H': H
+}
+
+def get_initial_state(num_qubits):
+    """Return |00...0⟩ initial state"""
+    state = np.zeros((2**num_qubits, 1), dtype=complex)
+    state[0][0] = 1.0
+    return state
+
+def apply_single_qubit_gate(gate, qubit, num_qubits):
+    """Return full matrix for applying a single-qubit gate to any qubit in multi-qubit system"""
+    result = 1
+    for i in range(num_qubits):
+        if i == qubit:
+            result = np.kron(result, gate)
+        else:
+            result = np.kron(result, I)
+    return result
+
+def apply_cnot(control, target, num_qubits):
+    """Return matrix for a CNOT gate acting on control and target qubits"""
+    if num_qubits != 2:
+        raise NotImplementedError("Only 2-qubit CNOT implemented for now.")
+    return CNOT
+
+# Global variables
+circuit = []
+num_qubits = 2
+
+def add_gate():
+    gate = gate_var.get()
+    q1 = int(qubit1_var.get())
+    if gate == 'CNOT':
+        q2 = int(qubit2_var.get())
+        circuit.append((gate, q1, q2))
+        circuit_display.insert(tk.END, f"{gate} on {q1}->{q2}\n")
+    else:
+        circuit.append((gate, q1))
+        circuit_display.insert(tk.END, f"{gate} on {q1}\n")
+
+
+def simulate_circuit():
+    global circuit
+    state = get_initial_state(num_qubits)
+    for operation in circuit:
+        if operation[0] == 'CNOT':
+            mat = apply_cnot(operation[1], operation[2], num_qubits)
+        else:
+            mat = apply_single_qubit_gate(single_qubit_gates[operation[0]], operation[1], num_qubits)
+        state = mat @ state
+
+    show_output(state)
+
+
+def show_output(state):
+    labels = [f"|{i:02b}⟩" for i in range(len(state))]
+    probs = [abs(amp[0])**2 for amp in state]
+
+    plt.figure("Output Statevector")
+    plt.clf()
+    plt.bar(labels, probs, color='blue')
+    plt.ylabel("Probability")
+    plt.title("Final Quantum State")
+    plt.grid(True)
+    plt.tight_layout()
+    plt.show()
+
+# Initialize the Tkinter window
+window = tk.Tk()
+window.title("Quantum Circuit Simulator")
+window.geometry("400x400")
+window.resizable(False, False)
+
+# Title Label
+title = tk.Label(window, text="Quantum Circuit Simulator", font=("Arial", 16))
+title.pack(pady=10)
+
+# Gate selection
+gate_frame = tk.Frame(window)
+gate_frame.pack(pady=5)
+
+tk.Label(gate_frame, text="Gate:").grid(row=0, column=0)
+gate_var = tk.StringVar(value='H')
+gate_menu = ttk.Combobox(gate_frame, textvariable=gate_var, values=['H', 'X', 'Z', 'I', 'CNOT'])
+gate_menu.grid(row=0, column=1)
+
+# Qubit 1
+tk.Label(gate_frame, text="Qubit 1:").grid(row=1, column=0)
+qubit1_var = tk.StringVar(value='0')
+qubit1_menu = ttk.Combobox(gate_frame, textvariable=qubit1_var, values=['0', '1'])
+qubit1_menu.grid(row=1, column=1)
+
+# Qubit 2 (for CNOT)
+tk.Label(gate_frame, text="Qubit 2 (if CNOT):").grid(row=2, column=0)
+qubit2_var = tk.StringVar(value='1')
+qubit2_menu = ttk.Combobox(gate_frame, textvariable=qubit2_var, values=['0', '1'])
+qubit2_menu.grid(row=2, column=1)
+
+# Add Gate Button
+add_button = tk.Button(window, text="Add Gate", command=add_gate)
+add_button.pack(pady=5)
+
+# Display added gates
+circuit_display = tk.Text(window, height=10, width=40)
+circuit_display.pack(pady=5)
+
+# Simulate Button
+simulate_button = tk.Button(window, text="Simulate Circuit", bg="green", fg="white", command=simulate_circuit)
+simulate_button.pack(pady=10)
+
+# Run the GUI
+window.mainloop()
